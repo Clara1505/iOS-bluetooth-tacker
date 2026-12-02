@@ -117,4 +117,37 @@ Remplir au fil des tests (aucun identifiant d'appareil réel).
 
 | N° | Test | Observé | Fichier | Responsable | État |
 |---|---|---|---|---|---|
-| | | | | | |
+| B1 | IOS5-1, IOS3-2 | À l'école (lieu très fréquenté), les 2 balayages donnent 200 appareils (plafond atteint) et **tous** en « Alerte », y compris les appareils de Clara (liste de confiance non branchée, TRU-6). Les seuils (proche ≥ -60 dBm, présent ≥ 20 s) ne distinguent pas un traceur d'un appareil voisin. Cause possible, **non testée** : identifiants Bluetooth changeants (RR2) | `ReglesAlerte.swift` (seuils), ARCH-4 | Rachel et le groupe (décision sur les seuils) ; Aida (RR2) | Ouvert, défaut de conception. À retester dans un lieu calme |
+| B2 | IOS2-7 | Pendant un nouveau balayage, l'ancien message « interrompu » reste affiché sous « Balayage en cours… » (`resultat` n'est pas remis à `nil` au démarrage) | `BalayageVueModele.swift` (`lancerControle`) | Rachel | Ouvert, mineur. Comportement déjà présent sur `dev`, pas causé par PM-11 |
+
+## 8. Résultats des tests du 02/12/2026 (Clara, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Les 96 tests unitaires et les 2 tests d'interface passent (rapport Xcode, test exécuté avec l'iPhone 7 comme destination).
+Quelques tests montrent un losange gris dans le navigateur de tests : leur statut exact n'a pas été vérifié dans le rapport (Cmd+9). **À contrôler.**
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded », Xcode 16.2 |
+| COM-2 | OK | Navigateur de problèmes vide, aucun avertissement |
+| COM-3 | OK | 96 tests Swift Testing |
+| COM-4 | Sans objet | Swift Testing fonctionne avec une cible iOS 15 : hypothèse confirmée |
+| COM-5 | OK | Installation et lancement sur iPhone 7. L'application `IOSBluetoothTrackerUITests-Runner` apparaît aussi : normal (lanceur des tests d'interface), à supprimer de l'iPhone |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | À faire | Recherche dans le diff, à faire à la relecture de la PR |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche |
+| IOS2-1 | OK | Permission demandée à l'appui sur le bouton |
+| IOS2-2 | OK | Balayage d'environ 30 s, bouton grisé |
+| IOS2-3 | OK | Aucun plantage : `MainActor.assumeIsolated` fonctionne sur iOS 15.8.7 (hypothèse confirmée sur cet iPhone) |
+| IOS2-4 | OK | « l'accès au Bluetooth est refusé », jamais « Aucun appareil » |
+| IOS2-5 | OK | « le Bluetooth est éteint » |
+| IOS2-6 | OK | « le balayage a été interrompu » |
+| IOS2-7 | OK | Un seul balayage à la fois ; voir B2 |
+| IOS3-1 | OK | Nom (ou « Appareil sans nom ») et dBm, aucun identifiant affiché |
+| IOS3-2 | OK | Tri par signal le plus fort |
+| IOS3-3, IOS3-4 | À faire | |
+| IOS5-1 | OK avec réserve | Aucun appareil « Confiance » (attendu) ; voir B1 |
+| IOS5-2 à IOS5-4 | À faire | Dépendent d'un lieu calme et d'un traceur |
+| TRU-A à TRU-D | À faire | Écrans non atteignables avant TRU-6 |
+| MAC-T1 à MAC-T6 | À faire | Centrale Mac, après la migration |
+| MIG-1 à MIG-3 | OK | |
+| MIG-4 | À faire | Aperçus des écrans « Liste » et « Réglages » |

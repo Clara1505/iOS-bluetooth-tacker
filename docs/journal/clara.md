@@ -243,3 +243,39 @@ depuis l'historique de la conversation.
 - **Date et heure** : 2026-11-26 11:02
 - **Auteur** : Clara
 - **Prompt** : Occupe toi maintenantt de la documentation, de la mise en place de la fiche de tests, du journal, de la mise a jour des issues. N'ouvre pas la PR tout de suite, tu vas d'abord me guider pour les tests, une fois qu'on aura la liste exhaustive des bugs, on previendra les autres
+---
+- **Date et heure** : 2026-11-26 11:11
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : `git fetch origin` puis `git checkout chore/PM-11-downgrade-xcode-16-2-ios-15`, branche en retard de 16 commits]
+---
+- **Date et heure** : 2026-11-26 11:12
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : `git status --short` puis `git pull --ff-only`, passage à 38ea124]
+---
+- **Date et heure** : 2026-11-26 11:16
+- **Auteur** : Clara
+- **Prompt** : [capture d'écran Xcode : « Build Succeeded »]
+---
+- **Date et heure** : 2026-11-26 11:24
+- **Auteur** : Clara
+- **Prompt** : [4 captures d'écran Xcode, résultats des tests] Il n'y a rien dans le navigateur de probleme, il est entièrement vide. iPhone correspond a l'iPhone 7. l'appli s'ouvre sur l'iPhone 7 ! par contre elle fait un peu des truc bizarre, tu tu as besoin je te film ce qu'il se passe.
+---
+- **Date et heure** : 2026-11-26 11:29
+- **Auteur** : Clara
+- **Prompt** : [photo de l'iPhone 7 : écran de résultat du balayage] déjà j'ai deux appli qui sont arriver, la vrai et celle de test plus ou moins. elles s'appelle respectivement IOSBluetoothTracker et IOSBluetoothTrackerUITests-Runner. Celle de test se ferme toute seule a l'ouverture. la vrai s'ouvre, demande la permission lorsque j'appuis sur le bouton, une roue avec le message balayage en cours... apparait et voila l'écran d'apparait
+---
+- **Date et heure** : 2026-11-26 11:32
+- **Auteur** : Clara
+- **Prompt** : [photo de l'iPhone 7 : second balayage] 1. pendant l'installation l'appli s'ouvrait et se fermait toute seule mais ce n'est plus le cas. 2. oui envirion. 3. voila le deuxième résultat. 4. je suis a l'école, connecter sur le réseau wifi de l'école
+---
+- **Date et heure** : 2026-12-02 16:21
+- **Auteur** : Clara
+- **Prompt** : [2 photos de l'iPhone 7 : messages « accès au Bluetooth refusé » et « Bluetooth éteint »] Ca fonctionne
+---
+- **Date et heure** : 2026-12-02 16:24
+- **Auteur** : Clara
+- **Prompt** : [3 photos de l'iPhone 7 : balayage interrompu, balayage relancé, sélecteur d'applications] Les 3 tests sont concluants
+---
+- **Date et heure** : 2026-12-02 16:26
+- **Auteur** : Clara
+- **Prompt** : oui je vqlidfe
