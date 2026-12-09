@@ -36,6 +36,11 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     }
 }
 
+/// La suite s'exécute sur le thread principal (`@MainActor`) : `CentraleMacViewModel` applique les rappels du
+/// service réseau tout de suite quand il est déjà sur le thread principal, et les reporte sur `DispatchQueue.main`
+/// sinon. Sans `@MainActor`, Swift Testing lance les tests sur un autre thread et les assertions s'exécutent
+/// avant la mise à jour (échecs intermittents constatés le 09/12, hypothèse A de la fiche `TESTS_PAR_PR.md`).
+@MainActor
 @Suite("Tests unitaires MAC-1 : Réception des alertes, cadrage TCP et historique en RAM")
 struct CentraleMacTests {
 
@@ -137,7 +142,26 @@ struct CentraleMacTests {
 
     // MARK: - 3. Tests du Vue-Modèle et de l'historique en mémoire vive (MAC-1, MAC-7, I4, D2)
 
-    @Test("Réception, tri décroissant, filtrage et purge de l'historique en mémoire vive")
+    @Test("Contre S2 et T1 : une alerte JSON en clair reçue par TCP est refusée et jamais enregistrée")
+    func alerteEnClairRefusee() {
+        let fauxService = FauxServiceReceptionAlertes()
+        let viewModel = CentraleMacViewModel(serviceReception: fauxService)
+        viewModel.demarrerCentrale()
+
+        // Une alerte bien formée, mais envoyée en clair par n'importe quel appareil du réseau local.
+        let alerteInjectee = Alerte(
+            niveau: .critique,
+            idHache: creerIdHacheFictif(octet: 0x66),
+            balayagesRefs: [UUID()]
+        )
+        fauxService.simulerAlerteRecue(alerteInjectee)
+
+        #expect(viewModel.alertesRecues.isEmpty)
+        #expect(viewModel.nombreTramesRejetees == 1)
+        #expect(viewModel.derniereErreurTransport == .alerteEnClairRefusee)
+    }
+
+    @Test("Historique en mémoire vive : tri décroissant, doublon ignoré, filtrage et purge")
     func cycleDeVieViewModelEtPurge() {
         let fauxService = FauxServiceReceptionAlertes()
         let viewModel = CentraleMacViewModel(serviceReception: fauxService)
@@ -157,10 +181,10 @@ struct CentraleMacTests {
             balayagesRefs: [UUID(), UUID()]
         )
 
-        fauxService.simulerAlerteRecue(alerteInfo)
-        fauxService.simulerAlerteRecue(alerteCritique)
+        viewModel.enregistrerAlerteEnMemoire(alerteInfo)
+        viewModel.enregistrerAlerteEnMemoire(alerteCritique)
         // L'envoi d'un doublon (même UUID) doit être ignoré
-        fauxService.simulerAlerteRecue(alerteCritique)
+        viewModel.enregistrerAlerteEnMemoire(alerteCritique)
 
         #expect(viewModel.alertesRecues.count == 2)
         // La plus récente est en tête (index 0)
