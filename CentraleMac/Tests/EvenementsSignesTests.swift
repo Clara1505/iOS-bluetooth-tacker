@@ -292,8 +292,12 @@ struct EvenementsSignesTests {
 
     // MARK: - 4. Test de bout en bout de la chaîne sécurisée complète (MAC-1 + MAC-2 + MAC-3 + MAC-4 + MAC-7)
 
-    @Test("Chaîne sécurisée complète dans CentraleMacViewModel : Appairage QR -> Canal AES-GCM -> Événement signé -> Purge")
-    func chaineSecuriseeCompleteBoutEnBout() throws {
+    /// Paramétré sur la fraction de seconde de l'horodatage : le JSON `.iso8601` tronque les fractions, donc
+    /// la signature doit rester valide quelle que soit la fraction (régression du bug constaté le 09/12 :
+    /// rejet systématique des événements dont la fraction valait 0,5 ou plus).
+    @Test("Chaîne sécurisée complète dans CentraleMacViewModel : Appairage QR -> Canal AES-GCM -> Événement signé -> Purge",
+          arguments: [0.0, 0.2, 0.5, 0.7, 0.999])
+    func chaineSecuriseeCompleteBoutEnBout(fractionDeSeconde: Double) throws {
         let (serviceAppairage, _, signataireIPhone, clePriveeIPhone) = try preparerAppairageEtVerificateur()
         guard let cleIdentiteMac = serviceAppairage.clePubliqueIdentiteMac else {
             Issue.record("La clé publique du Mac devrait être disponible")
@@ -330,7 +334,8 @@ struct EvenementsSignesTests {
         )
 
         // 2. Signature d'un événement (MAC-4) puis chiffrement en AES-256-GCM (MAC-3)
-        let maintenant = Date()
+        // Date fixe à fraction de seconde contrôlée (1_800_000_000 s Unix + fraction), pour un test reproductible.
+        let maintenant = Date(timeIntervalSince1970: 1_800_000_000 + fractionDeSeconde)
         let alerte = creerAlerteFictive(niveau: .critique, octetIdHache: 0xEF, date: maintenant)
         let evenementSigne = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
             alerte: alerte,

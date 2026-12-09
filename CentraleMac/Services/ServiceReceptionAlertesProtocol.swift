@@ -36,6 +36,9 @@ public enum ErreurTransportCentrale: Error, Equatable, Sendable {
     case delaiInactiviteDepasse
     /// Le message a été rejeté par le filtre rapide ou le limiteur de débit (`MAC-6`, menaces `D2`, `E2`).
     case rejeteParLimiteurDebit(DecisionFiltrageRapide)
+    /// Une alerte JSON en clair (non chiffrée, non authentifiée) a été reçue sur le réseau : elle est refusée
+    /// (`S2`, `T1`, CLAUDE.md §6 : « chaque message est authentifié »).
+    case alerteEnClairRefusee
 }
 
 /// Encodeur et décodeur sans état du cadrage TCP à préfixe de taille sur 4 octets (`UInt32` Big-Endian).

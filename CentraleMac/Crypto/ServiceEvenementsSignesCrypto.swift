@@ -467,8 +467,11 @@ public final class ServiceEvenementsSignesCrypto: ServiceEvenementsSignesCryptoP
         // 2. Nonce (16 octets)
         tampon.append(nonce)
 
-        // 3. Horodatage de l'événement (secondes Unix entières sur 8 octets Big-Endian)
-        var horodatageSecondesBE = Int64(horodatage.timeIntervalSince1970.rounded()).bigEndian
+        // 3. Horodatage de l'événement (secondes Unix entières sur 8 octets Big-Endian).
+        // Troncature à la seconde (`.rounded(.down)`) et NON arrondi : le JSON `.iso8601` transmis à l'autre côté
+        // tronque les fractions de seconde (constaté par test le 09/12). Avec `.rounded()`, une fraction >= 0,5
+        // donnait une seconde différente chez le signataire et chez le vérificateur : signature jugée invalide.
+        var horodatageSecondesBE = Int64(horodatage.timeIntervalSince1970.rounded(.down)).bigEndian
         tampon.append(Data(bytes: &horodatageSecondesBE, count: MemoryLayout<Int64>.size))
 
         // 4. Identifiant de l'alerte (16 octets UUID)
@@ -491,8 +494,8 @@ public final class ServiceEvenementsSignesCrypto: ServiceEvenementsSignesCryptoP
             }
         }
 
-        // 8. Date de l'alerte (secondes Unix entières sur 8 octets Big-Endian)
-        var dateAlerteSecondesBE = Int64(alerte.date.timeIntervalSince1970.rounded()).bigEndian
+        // 8. Date de l'alerte (secondes Unix entières sur 8 octets Big-Endian), tronquée pour la même raison qu'en 3.
+        var dateAlerteSecondesBE = Int64(alerte.date.timeIntervalSince1970.rounded(.down)).bigEndian
         tampon.append(Data(bytes: &dateAlerteSecondesBE, count: MemoryLayout<Int64>.size))
 
         return tampon

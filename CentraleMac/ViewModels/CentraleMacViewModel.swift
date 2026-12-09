@@ -287,50 +287,6 @@ public final class CentraleMacViewModel {
         }
     }
 
-    /// Filtre rapidement en `O(1)` le message entrant (`MAC-6`), déchiffre l'alerte chiffrée en `AES-256-GCM` (`MAC-3`),
-    /// valide son format (`ARCH-3`) et l'ajoute au coffre d'historique chiffré en mémoire vive (`MAC-5`).
-    ///
-    /// - Parameters:
-    ///   - blocAESGCM: Le bloc combiné AES-GCM (`nonce 12 o || chiffré || tag 16 o`).
-    ///   - dateReception: L'heure de réception (`Date()` par défaut).
-    /// - Returns: `true` si l'alerte a été authentifiée, déchiffrée et enregistrée ; `false` en cas de rejet.
-    @discardableResult
-    public func recevoirAlerteChiffree(
-        _ blocAESGCM: Data,
-        dateReception: Date = Date()
-    ) -> Bool {
-        let decision = serviceLimitationDebit.evaluerMessageEntrant(
-            tailleOctets: blocAESGCM.count,
-            estPairAppaire: serviceAppairage.estAppaire,
-            estCanalOuvert: serviceCanalChiffre.estOuvert,
-            dateReception: dateReception
-        )
-        guard decision == .autorise else {
-            derniereDecisionFiltrageRapide = decision
-            derniereErreurTransport = .rejeteParLimiteurDebit(decision)
-            nombreTramesRejetees += 1
-            return false
-        }
-
-        do {
-            let donneesClaires = try serviceCanalChiffre.dechiffrerMessageDepuisIPhone(blocAESGCM)
-            let alerte = try CadrageTrameTCP.decoderAlerte(depuis: donneesClaires)
-            serviceLimitationDebit.signalerSuccesAuthentification()
-            derniereDecisionFiltrageRapide = .autorise
-            enregistrerAlerteEnMemoire(alerte)
-            return true
-        } catch let erreurTransport as ErreurTransportCentrale {
-            serviceLimitationDebit.signalerEchecAuthentification()
-            nombreTramesRejetees += 1
-            derniereErreurTransport = erreurTransport
-            return false
-        } catch {
-            serviceLimitationDebit.signalerEchecAuthentification()
-            nombreTramesRejetees += 1
-            return false
-        }
-    }
-
     // MARK: - Purge de fin de séance (MAC-7, menace I4, remarque C3)
 
     /// Indique si la centrale ne contient plus aucune donnée sensible ni clé de session/appairage en mémoire vive (`MAC-7`).
@@ -445,10 +401,15 @@ public final class CentraleMacViewModel {
             }
         }
 
-        serviceReception.surReceptionAlerte = { [weak self] nouvelleAlerte in
+        // Chemin en clair coupé (revue d'Aida sur la PR MAC-3, menaces S2 et T1) : une alerte JSON reçue
+        // par TCP n'est ni chiffrée ni authentifiée, donc elle n'est JAMAIS enregistrée (échec en sécurité).
+        // Seul le chemin `recevoirEvenementSigneEtChiffre` (AES-GCM + signature ECDSA + anti-rejeu) alimente l'historique.
+        // L'alerte reçue est ignorée volontairement (`_`) : on compte seulement le rejet, sans la conserver.
+        serviceReception.surReceptionAlerte = { [weak self] _ in
             guard let self = self else { return }
             self.executerSurFilPrincipal {
-                self.enregistrerAlerteEnMemoire(nouvelleAlerte)
+                self.nombreTramesRejetees += 1
+                self.derniereErreurTransport = .alerteEnClairRefusee
             }
         }
 
@@ -472,7 +433,11 @@ public final class CentraleMacViewModel {
     }
 
     /// Chiffre et ajoute une alerte validée en tête du coffre d'historique en mémoire (`MAC-5`).
-    private func enregistrerAlerteEnMemoire(_ alerte: Alerte) {
+    ///
+    /// Visibilité `internal` (et non `private`) uniquement pour que les tests du module (`@testable`) puissent
+    /// tester l'historique sans passer par le canal chiffré. Elle n'est appelée en production que depuis
+    /// `recevoirEvenementSigneEtChiffre`, après authentification AES-GCM, signature ECDSA et contrôles anti-rejeu.
+    func enregistrerAlerteEnMemoire(_ alerte: Alerte) {
         do {
             let ajoutee = try serviceHistoriqueChiffre.ajouterAlerteChiffree(alerte)
             if ajoutee {

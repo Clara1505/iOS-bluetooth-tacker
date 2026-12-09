@@ -4,6 +4,10 @@ import CryptoKit
 import Testing
 @testable import CentraleMacCore
 
+/// Suite exécutée sur le thread principal (`@MainActor`), comme `CentraleMacTests` : le ViewModel reporte sur
+/// `DispatchQueue.main` les rappels du service réseau reçus hors du thread principal, ce qui rendait
+/// `etatServeur` périmé au moment des assertions (échecs intermittents constatés le 09/12).
+@MainActor
 @Suite("Tests unitaires MAC-7 : Purge de l'historique et des clés de la centrale en fin de séance (I4, C3)")
 struct PurgeFinSeanceTests {
 

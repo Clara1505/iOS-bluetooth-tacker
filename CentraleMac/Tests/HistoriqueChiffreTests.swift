@@ -13,10 +13,14 @@ struct HistoriqueChiffreTests {
         niveau: NiveauAlerte = .alerte,
         octetIdHache: UInt8 = 0x5A
     ) -> Alerte {
+        // Date à la seconde entière : le coffre sérialise l'alerte en JSON `.iso8601`, qui tronque les fractions
+        // de seconde. Avec `Date()` (précision inférieure à la seconde), l'alerte relue ne serait jamais `==` à
+        // l'originale (échec constaté le 09/12, hypothèse B de la fiche `TESTS_PAR_PR.md`).
         Alerte(
             niveau: niveau,
             idHache: Data(repeating: octetIdHache, count: Alerte.tailleAttendueIdHache),
-            balayagesRefs: [UUID()]
+            balayagesRefs: [UUID()],
+            date: Date(timeIntervalSince1970: 1_800_000_000)
         )
     }
 
