@@ -169,3 +169,16 @@ Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements
 | MAC-T6 | À faire | Décision en attente |
 
 **Limites connues, non testées** : aucune alerte réelle n'arrive à la centrale. Le canal chiffré n'est pas branché sur le flux TCP (issue MAC-8, #92) et l'iPhone n'a aucun code d'envoi réseau. Rien ne permet donc d'affirmer qu'un iPhone peut envoyer une alerte à la centrale.
+
+## 10. Tests de cas limites QA-3 (centrale Mac) et QA-2 (iPhone), 09/12/2026
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| QA3-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` : `CryptoCasLimitesTests` (PR #95, fusionnée) passe, avec des problèmes connus RT4-F1, RT4-F2, RT4-F3 et plafonds (`withKnownIssue`). Lancement de Clara non consigné |
+| QA2-1 à QA2-18 | OK (retour de Clara) | `CasLimitesQA2Tests` lancée via Xcode : « tous les tests passent ». Destination non précisée dans le retour (iPhone 7 attendu) : à confirmer |
+| QA2-19 à QA2-21 | À faire | Doublons refusés, liste plafonnée à 100, nom validé à la suppression : tests `withKnownIssue`, ajoutés après le retour de Clara. Résultat attendu (hypothèse) : réussite avec « problème connu » |
+| QA2-22 | À faire | Si les trois tests « Noms annoncés » échouent sur l'iPhone 7, c'est une faille T5 : `nettoyerNom` dépend de `CharacterSet.controlCharacters` |
+
+**PR #97 (QA-2)** : ouverte, en attente de relecture (Aida, un autre membre). Les trois corrections décidées par Clara (doublons, plafond de 100, validation du nom) ne sont pas codées : PR à part avec Rachel et Eva.
+
+**Non couvert** : `StockageListeDeConfianceSecure` (Keychain, Secure Enclave) n'a aucun test d'intégrité. Il toucherait la vraie liste de l'iPhone : procédure de sauvegarde et validation d'Aida et de Clara nécessaires avant de l'écrire.
