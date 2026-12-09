@@ -29,9 +29,11 @@ Quiconque connaît l'adresse et le port peut empêcher l'appairage en envoyant u
 
 ## Correction proposée (à décider par Aida)
 
-Un refus de demande ne doit pas détruire le QR ni la clé du Mac : le service reste en « QR affiché » et compte les échecs. Au bout de N échecs (ou d'un délai), il peut invalider le QR. Même principe que pour RT4-F1 et MAC-6 : un message invalide ne détruit pas l'état d'une session légitime.
+Une demande d'appairage invalide est **seulement rejetée** : elle ne détruit ni le QR ni la clé du Mac, et l'état reste « QR affiché ». On s'appuie sur la limitation de débit et la fermeture de la connexion fautive (MAC-6, MAC-8), et le QR **expire au bout d'un délai fixe**.
 
-Exception à discuter : un nonce de QR déjà consommé par une demande valide ne doit pas pouvoir être réutilisé.
+Ce que cette proposition **ne contient pas** : « invalider le QR au bout de N échecs ». Une première version du rapport le proposait ; la revue d'Aida (PR #96) a montré que cela recrée le déni de service (l'attaquant envoie N demandes au lieu d'une).
+
+Exception à conserver : un nonce de QR déjà consommé par une demande valide ne doit pas pouvoir être réutilisé.
 
 ## Lien avec MAC-8
 

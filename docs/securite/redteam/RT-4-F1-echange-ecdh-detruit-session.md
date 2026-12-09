@@ -1,6 +1,6 @@
 # RT4-F1 : un échange ECDH invalide détruit la session chiffrée en cours
 
-> Rapport de faille de la red team (Clara). Rédigé avec l'aide de Claude à partir des tests QA-3 (PR #95), **validé par Clara le 09/12/2026**.
+> Rapport de faille de la red team (Clara). Rédigé avec l'aide de Claude à partir des tests QA-3 (PR #95), **validé par Clara le 09/12/2026**. Corrigé le 09/12/2026 après la revue d'Aida (PR #96) : la cause est double et l'anti-rejeu est concerné.
 > Règle de vérification (CLAUDE.md §5) : ce qui n'a pas été reproduit sur un vrai flux réseau est marqué comme tel.
 
 | Champ | Contenu |
@@ -14,7 +14,14 @@
 
 ## Description
 
-Chaque erreur de validation dans `etablirCanalDepuisMessageIPhone` (taille de clé, clé hors courbe, signature invalide, aucun appairage) appelle `verrouillerEnSecurite`. Cette fonction met à `nil` les deux clés de session et passe l'état à « verrouillé ». Elle détruit donc aussi une session légitime déjà ouverte.
+La session en cours est détruite par **deux appels distincts**, dans `ServiceCanalChiffreCrypto.etablirCanalDepuisMessageIPhone` :
+
+1. **`purgerCanalEnMemoire()` dès la première ligne** (« toujours repartir d'un état propre »), **avant toute validation**. La session est donc détruite dès qu'un message arrive, même parfaitement invalide.
+2. **`verrouillerEnSecurite(...)` dans chaque cas d'erreur** (aucun appairage, taille de clé, clé hors courbe, signature invalide, accord de clé impossible). Il met à `nil` les deux clés de session et passe l'état à « verrouillé ».
+
+Retirer seulement le second appel ne suffirait pas : le premier détruit la session avant toute validation.
+
+Une troisième dépendance est cachée dans le vue-modèle : `CentraleMacViewModel.ouvrirCanalChiffre` appelle `reinitialiserEtatAntiRejeu()` **avant** l'échange. Aujourd'hui c'est sans conséquence, car la session est détruite en même temps. Voir la correction.
 
 ## Reproduction (test unitaire)
 
@@ -28,9 +35,10 @@ Un attaquant du réseau local, sans être appairé, peut couper la session de l'
 
 ## Correction proposée (à décider par Aida)
 
-Valider d'abord le message entrant sans toucher à l'état courant, et ne remplacer ou détruire les clés de session que si l'échange est entièrement valide. Un échange refusé ne modifie rien.
+1. **Valider d'abord, sans toucher à l'état courant** : retirer `purgerCanalEnMemoire()` du début de `etablirCanalDepuisMessageIPhone`, et ne l'appeler qu'une fois l'échange entièrement validé, au moment de remplacer les clés. Retirer aussi `verrouillerEnSecurite` des cas d'erreur : un échange refusé ne modifie rien. Les deux appels sont à traiter.
+2. **Déplacer la remise à zéro de l'anti-rejeu** : dans `ouvrirCanalChiffre`, n'appeler `reinitialiserEtatAntiRejeu()` qu'**après un échange réussi**. Sans cela, une fois le point 1 corrigé, la session survivrait avec un anti-rejeu vide : un attaquant enverrait un échange invalide, puis rejouerait les trames capturées de la session en cours, acceptées dans la fenêtre de ±60 s.
 
-Question liée, non réglée : un échange valide mais rejoué remplace la session (point 4 de la revue d'Aida sur MAC-3). Elle appelle une décision de conception (preuve de fraîcheur côté Mac).
+Le rejeu d'un échange **valide** n'est pas réglé par cette correction : c'est RT4-F3.
 
 Comparaison utile : le même défaut a été corrigé dans le limiteur de MAC-6 (commit `7906df0`) après la revue d'Aida : « échouer en sécurité » ne doit pas vouloir dire « détruire une session légitime ».
 
@@ -43,5 +51,6 @@ Comparaison utile : le même défaut a été corrigé dans le limiteur de MAC-6 
 ## Suivi
 
 - Tests : PR #95 (QA-3).
+- **Test à ajouter avec la correction** : « échange invalide, puis rejeu d'une trame de la session en cours : refusé ». Il ne peut pas être écrit utilement avant la correction (aujourd'hui la session est détruite, le rejeu est refusé pour une mauvaise raison).
 - Correction : à créer après décision d'Aida, avec relecture d'Aida (code crypto).
-- Lien : MAC-8 (#92).
+- Lien : MAC-8 (#92), RT4-F3 (rejeu d'un échange valide).
