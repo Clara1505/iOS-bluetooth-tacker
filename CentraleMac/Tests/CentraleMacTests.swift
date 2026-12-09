@@ -36,6 +36,11 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     }
 }
 
+/// La suite s'exécute sur le thread principal (`@MainActor`) : `CentraleMacViewModel` applique les rappels du
+/// service réseau tout de suite quand il est déjà sur le thread principal, et les reporte sur `DispatchQueue.main`
+/// sinon. Sans `@MainActor`, Swift Testing lance les tests sur un autre thread et les assertions s'exécutent
+/// avant la mise à jour (échecs intermittents constatés le 09/12, hypothèse A de la fiche `TESTS_PAR_PR.md`).
+@MainActor
 @Suite("Tests unitaires MAC-1 : Réception des alertes, cadrage TCP et historique en RAM")
 struct CentraleMacTests {
 
