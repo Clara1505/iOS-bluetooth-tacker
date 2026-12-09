@@ -202,14 +202,14 @@ public final class CentraleMacViewModel {
     // MARK: - Actions du canal chiffré (MAC-3), Événements signés (MAC-4) et Rejet rapide / Limitation de débit (MAC-6)
 
     /// Établit le canal chiffré à partir du message d'échange ECDH signé de l'iPhone (`MAC-3`, contre `S1`, `I1`, `E2`),
-    /// et remet à zéro le compteur anti-rejeu et le limiteur de débit pour cette nouvelle session (`MAC-4`, `MAC-6`).
+    /// et remet à zéro le compteur anti-rejeu pour cette nouvelle session (`MAC-4`).
+    /// Le limiteur de débit n'est PAS remis à zéro ici : un échange de clés (même un ancien échange rejoué) ne doit pas
+    /// lever un blocage en cours (revue d'Aida, PR #81). Il l'est par la purge, le refus et la régénération du QR code.
     ///
     /// - Parameter messageECDH: La clé publique ECDH éphémère de l'iPhone et sa signature ECDSA P-256.
     /// - Returns: La réponse ECDH signée du Mac, ou `nil` si l'échange est refusé en sécurité.
     @discardableResult
     public func ouvrirCanalChiffre(_ messageECDH: MessageEchangeECDHIPhone) -> ReponseEchangeECDHMac? {
-        serviceLimitationDebit.reinitialiserLimiteur()
-        derniereDecisionFiltrageRapide = nil
         serviceEvenementsSignes.reinitialiserEtatAntiRejeu()
         dernierCompteurAntiRejeu = serviceEvenementsSignes.dernierCompteurAccepte
 
@@ -264,27 +264,35 @@ public final class CentraleMacViewModel {
             derniereErreurEvenementSigne = nil
             enregistrerAlerteEnMemoire(alerte)
             return true
-        } catch let erreurSigne as ErreurEvenementSigneCrypto {
-            serviceLimitationDebit.signalerEchecAuthentification()
-            nombreTramesRejetees += 1
-            derniereErreurEvenementSigne = erreurSigne
-            // Si le seuil d'échecs d'authentification consécutifs est atteint, on verrouille immédiatement le canal (MAC-6).
-            if serviceLimitationDebit.echecsAuthentificationConsecutifs >=
-                serviceLimitationDebit.seuilEchecsAuthentificationConsecutifs {
-                serviceCanalChiffre.purgerCanalEnMemoire()
-                etatCanalChiffre = .verrouille(raison: "Canal coupé après trop de messages non authentifiés consécutifs (MAC-6).")
-            }
-            return false
         } catch {
-            serviceLimitationDebit.signalerEchecAuthentification()
             nombreTramesRejetees += 1
-            if serviceLimitationDebit.echecsAuthentificationConsecutifs >=
-                serviceLimitationDebit.seuilEchecsAuthentificationConsecutifs {
-                serviceCanalChiffre.purgerCanalEnMemoire()
-                etatCanalChiffre = .verrouille(raison: "Canal coupé après trop de messages non authentifiés consécutifs (MAC-6).")
+            if let erreurSigne = error as? ErreurEvenementSigneCrypto {
+                derniereErreurEvenementSigne = erreurSigne
             }
+            // Seule une vraie falsification (échec AES-GCM ou signature invalide) compte vers le blocage temporaire.
+            // Un rejeu est un vrai message, déchiffré sans erreur, puis refusé par l'anti-rejeu : s'il comptait, un espion
+            // du réseau bloquerait la session légitime en rejouant une trame capturée (revue d'Aida, PR #81).
+            if Self.estUneFalsification(error) {
+                serviceLimitationDebit.signalerEchecAuthentification(dateEchec: dateReferenceMac)
+            }
+            // Pas de purge des clés : le blocage est temporaire et le canal reste ouvert pour l'iPhone légitime.
             return false
         }
+    }
+
+    /// Indique si l'erreur prouve que le message n'a pas été produit par le pair appairé (`S2`, `T1`) :
+    /// échec d'authentification `AES-GCM` ou signature `ECDSA` invalide. Les rejeux (compteur, nonce, horodatage),
+    /// les formats invalides et les erreurs internes ne sont pas des falsifications.
+    private static func estUneFalsification(_ erreur: Error) -> Bool {
+        if let erreurCanal = erreur as? ErreurCanalChiffreCrypto,
+           case .integriteOuDechiffrementAESGCMEchoue = erreurCanal {
+            return true
+        }
+        if let erreurSigne = erreur as? ErreurEvenementSigneCrypto,
+           case .signatureECDSAInvalide = erreurSigne {
+            return true
+        }
+        return false
     }
 
     // MARK: - Purge de fin de séance (MAC-7, menace I4, remarque C3)
