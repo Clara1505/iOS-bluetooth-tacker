@@ -32,6 +32,9 @@ public enum ErreurTransportCentrale: Error, Equatable, Sendable {
     case decodageEchoue
     /// L'alerte décodée ne respecte pas les contraintes métier (`ErreurValidationAlerte`).
     case alerteInvalide(ErreurValidationAlerte)
+    /// Une alerte JSON en clair (non chiffrée, non authentifiée) a été reçue sur le réseau : elle est refusée
+    /// (`S2`, `T1`, CLAUDE.md §6 : « chaque message est authentifié »).
+    case alerteEnClairRefusee
 }
 
 /// Encodeur et décodeur sans état du cadrage TCP à préfixe de taille sur 4 octets (`UInt32` Big-Endian).
