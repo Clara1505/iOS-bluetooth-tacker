@@ -232,15 +232,21 @@ struct CanalChiffreTests {
         }
     }
 
-    // MARK: - 5. Test d'intégration ViewModel : Réception d'alerte chiffrée et purge en RAM (MAC-3, MAC-7, I4)
+    // MARK: - 5. Test d'intégration ViewModel : ouverture du canal et purge des clés en RAM (MAC-3, MAC-7, I4)
 
-    @Test("Intégration CentraleMacViewModel : réception d'une alerte chiffrée AES-GCM et purge complète en RAM")
-    func receptionAlerteChiffreeEtPurgeViewModel() throws {
+    /// `recevoirAlerteChiffree` a été retirée (revue d'Aida) : elle acceptait un bloc AES-GCM sans signature ni
+    /// compteur, donc sans anti-rejeu. L'historique n'est alimenté que par `recevoirEvenementSigneEtChiffre`
+    /// (testé dans `EvenementsSignesTests`). Ce test vérifie le déchiffrement du canal et la purge des clés.
+    @Test("Intégration CentraleMacViewModel : ouverture du canal AES-GCM puis purge des clés de session en RAM")
+    func ouvertureCanalEtPurgeClesViewModel() throws {
         let (serviceAppairage, cleIdentiteIPhone, cleIdentiteMac) = try effectuerAppairagePrealable()
         let fauxReseau = FauxServiceReceptionAlertes()
+        // Le service du canal est injecté pour pouvoir tester directement le déchiffrement côté Mac.
+        let canalMac = ServiceCanalChiffreCrypto(serviceAppairage: serviceAppairage)
         let viewModel = CentraleMacViewModel(
             serviceReception: fauxReseau,
-            serviceAppairage: serviceAppairage
+            serviceAppairage: serviceAppairage,
+            serviceCanalChiffre: canalMac
         )
 
         // 1. Ouverture du canal chiffré via le ViewModel
@@ -262,37 +268,26 @@ struct CanalChiffreTests {
             clePubliqueIdentiteIPhoneBrute: cleIdentiteIPhone.publicKey.rawRepresentation
         )
 
-        // 2. L'iPhone encode une Alerte en JSON (ISO-8601) et la chiffre en AES-256-GCM
-        let alerte = Alerte(
-            niveau: .critique,
-            idHache: Data(repeating: 0xCD, count: Alerte.tailleAttendueIdHache),
-            balayagesRefs: [UUID()]
-        )
-        let encodeur = JSONEncoder()
-        encodeur.dateEncodingStrategy = .iso8601
-        let jsonClair = try encodeur.encode(alerte)
-
+        // 2. L'iPhone chiffre un message en AES-256-GCM, le Mac le déchiffre avec la clé de session.
+        let messageClair = Data("message fictif de test".utf8)
         let blocAESGCM = try ServiceCanalChiffreCrypto.chiffrerAESGCM(
-            donneesClaires: jsonClair,
+            donneesClaires: messageClair,
             cle: clesIPhone.cleIPhoneVersMac,
             donneesAssociees: ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
         )
-
-        // 3. Le ViewModel Mac déchiffre et enregistre l'alerte en mémoire
-        let accepte = viewModel.recevoirAlerteChiffree(blocAESGCM)
-        #expect(accepte)
-        #expect(viewModel.alertesRecues.count == 1)
-        #expect(viewModel.alertesRecues.first?.id == alerte.id)
-
-        // 4. Purge de fin de séance (MAC-7 / I4) : efface l'historique, les clés du canal et les clés d'appairage
-        viewModel.purgerHistoriqueSession()
+        #expect(try canalMac.dechiffrerMessageDepuisIPhone(blocAESGCM) == messageClair)
+        // Le chemin du canal seul n'alimente JAMAIS l'historique (pas d'anti-rejeu à ce niveau).
         #expect(viewModel.alertesRecues.isEmpty)
+
+        // 3. Purge de fin de séance (MAC-7 / I4) : efface les clés du canal et les clés d'appairage
+        viewModel.purgerHistoriqueSession()
         #expect(viewModel.etatCanalChiffre == .ferme)
         #expect(viewModel.etatAppairage == .nonAppaire)
 
-        // Toute tentative de déchiffrer l'alerte après la purge échoue car les clés de session ont été détruites
-        let accepteApresPurge = viewModel.recevoirAlerteChiffree(blocAESGCM)
-        #expect(!accepteApresPurge)
+        // 4. Après la purge, le même bloc ne peut plus être déchiffré : les clés de session sont détruites.
+        #expect(throws: ErreurCanalChiffreCrypto.self) {
+            _ = try canalMac.dechiffrerMessageDepuisIPhone(blocAESGCM)
+        }
     }
 }
 #endif
