@@ -1,6 +1,6 @@
 # RT4-F3 : le rejeu d'un ancien échange ECDH valide remplace la session en cours
 
-> Rapport de faille de la red team (Clara). Rédigé avec l'aide de Claude à la demande d'Aida (revue de la PR #96), **à valider par Clara**.
+> Rapport de faille de la red team (Clara). Rédigé avec l'aide de Claude à la demande d'Aida (revue de la PR #96), **validé par Clara le 09/12/2026**.
 > Règle de vérification (CLAUDE.md §5) : ce qui n'a pas été reproduit sur un vrai flux réseau est marqué comme tel.
 
 | Champ | Contenu |
