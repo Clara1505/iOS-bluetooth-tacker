@@ -7,6 +7,26 @@ import Foundation
 import Testing
 @testable import IOSBluetoothTracker
 
+/// Faux stockage en mémoire pour les tests de la liste de confiance (propre à ce fichier).
+private final class FauxStockageQA2: StockageListeDeConfiance {
+    private(set) var contenu = ContenuListe()
+
+    func lire() throws -> ContenuListe {
+        contenu
+    }
+
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+        var copie = contenu
+        copie.ajouterHistorique(entree)
+        transformation(&copie)
+        contenu = copie
+    }
+
+    func reinitialiser() throws {
+        contenu = ContenuListe()
+    }
+}
+
 /// Tests QA-2 : cas limites des règles d'alerte, des noms d'appareils et des données signées de la liste de confiance.
 ///
 /// Complètent `ReglesAlerteTests`, `ListeDeConfianceTests` et `ModificateurListeTest` (CLAUDE.md §7 : « un test qui passe ne prouve
@@ -206,6 +226,58 @@ struct CasLimitesQA2Tests {
         }
         #expect(throws: ErreurListeDeConfiance.versionPerimee) {
             _ = try DonneesSignees.accepterVersion(lue: 0, memorisee: 1)
+        }
+    }
+
+    // MARK: - 4. Décisions de Clara du 09/12/2026 sur la liste de confiance : problèmes connus (withKnownIssue)
+    //
+    // Comportement attendu (décidé) : refuser les doublons, plafonner la liste à 100 appareils, valider le nom à la suppression.
+    // Ces tests passent aujourd'hui avec un problème connu signalé ; ils échoueront quand le code sera corrigé :
+    // retirer alors l'enveloppe `withKnownIssue`. Correction à faire dans une PR séparée (TRU).
+
+    private let dateFixe = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test("Un appareil déjà dans la liste (même identifiant haché) est refusé : pas de doublon")
+    func doublonRefuse() throws {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        let id = Data([1, 2, 3, 4])
+        let premier = try modificateur.ajouterAppareil(nomBrut: "Sac", idHache: id, date: dateFixe, mode: .biometrie)
+        #expect(premier == .reussie)
+
+        let second = try modificateur.ajouterAppareil(nomBrut: "Casque", idHache: id, date: dateFixe, mode: .biometrie)
+        withKnownIssue("Le doublon est accepté : 2 entrées pour le même identifiant, et une suppression retire les deux") {
+            #expect(second != .reussie)
+            #expect(stockage.contenu.appareils.count == 1)
+        }
+    }
+
+    @Test("La liste de confiance est plafonnée à 100 appareils : le 101e est refusé")
+    func plafondDe100Appareils() throws {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        var dernier = ResultatModificationListe.reussie
+        for i in 0..<101 {
+            let id = withUnsafeBytes(of: UInt32(i)) { Data($0) }
+            dernier = try modificateur.ajouterAppareil(nomBrut: "A\(i)", idHache: id, date: dateFixe, mode: .code)
+        }
+        withKnownIssue("Aucun plafond : le 101e appareil est accepté (5 000 acceptés lors de l'exploration)") {
+            #expect(dernier != .reussie)
+            #expect(stockage.contenu.appareils.count == 100)
+        }
+    }
+
+    @Test("Le nom écrit dans l'historique lors d'une suppression est validé (pas de retour à la ligne, 15 caractères au plus)")
+    func nomValideALaSuppression() {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        let nomPiege = String(repeating: "Z", count: 100_000) + "\n\u{202E}"
+        _ = modificateur.supprimerAppareil(nomAppareil: nomPiege, idHache: Data([9]), date: dateFixe, mode: .code)
+
+        withKnownIssue("Le nom n'est pas validé : 100 002 caractères avec retour à la ligne stockés dans l'historique") {
+            let nomStocke = stockage.contenu.historique.last?.nomAppareil ?? ""
+            #expect(nomStocke.count <= NomAppareil.longueurMax)
+            #expect(!nomStocke.contains("\n"))
         }
     }
 }
