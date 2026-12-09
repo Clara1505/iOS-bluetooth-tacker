@@ -131,7 +131,9 @@ struct CryptoCasLimitesTests {
             nonceAppairage: charge.nonceAppairage,
             signaturePreuveIPhone: valide.signaturePreuveIPhone
         )
-        // L'erreur observée est `signaturePreuveInvalide` (et non `clePubliqueP256Invalide`) : le refus est le même.
+        // CONSTAT (observé) : l'import de la clé ne valide pas le point. Pour 64 octets nuls, l'erreur levée est
+        // `signaturePreuveInvalide` et non `clePubliqueP256Invalide` : l'import a donc réussi et le refus vient seulement de
+        // la vérification de la signature (la clé est refusée, mais pas parce qu'elle est hors courbe).
         #expect(throws: ErreurAppairageCrypto.self) {
             _ = try service.traiterDemandeAppairageIPhone(demande)
         }
@@ -272,18 +274,36 @@ struct CryptoCasLimitesTests {
         #expect(chiffresVus.count == 1_000)
     }
 
-    @Test("Contre D3 : tailles limites du texte clair (vide refusé, 65 536 accepté, 65 537 refusé)")
+    @Test("Contre D3 : tailles limites du texte clair (vide refusé, 65 508 aller-retour OK, 65 537 refusé)")
     func tailleTexteClairLimites() throws {
         let cle = SymmetricKey(size: .bits256)
         let aad = ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
         #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(0)) {
             _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(), cle: cle, donneesAssociees: aad)
         }
-        // 65 536 octets clairs donnent un bloc de 65 564 octets : il dépasse le plafond de réception, ce qui est attendu
-        // (la limite côté émission et côté réception ne portent pas sur la même chose).
-        _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_536), cle: cle, donneesAssociees: aad)
+        // 65 508 octets clairs (= 65 536 - 28 octets de nonce et de tag) donnent un bloc de 65 536 octets : c'est le plus
+        // grand message que la réception accepte. Il doit faire l'aller-retour.
+        let clair = Data(repeating: 1, count: 65_508)
+        let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: clair, cle: cle, donneesAssociees: aad)
+        #expect(bloc.count == 65_536)
+        #expect(try ServiceCanalChiffreCrypto.dechiffrerAESGCM(donneesCombinees: bloc, cle: cle, donneesAssociees: aad) == clair)
         #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(65_537)) {
             _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_537), cle: cle, donneesAssociees: aad)
+        }
+    }
+
+    @Test("Contre D3 : tout message chiffré par la centrale doit pouvoir être reçu (plafonds émission et réception incohérents)")
+    func plafondEmissionEtReceptionCoherents() throws {
+        let cle = SymmetricKey(size: .bits256)
+        let aad = ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
+        // `chiffrerAESGCM` accepte jusqu'à 65 536 octets clairs, soit un bloc de 65 564 octets,
+        // mais `dechiffrerAESGCM` refuse tout bloc de plus de 65 536 octets : un message accepté à l'émission est refusé à la réception.
+        let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_536), cle: cle, donneesAssociees: aad)
+        #expect(bloc.count == 65_564)
+        // Comportement attendu : le bloc est reçu. Marqué « problème connu » : il échoue aujourd'hui (revue d'Aida, PR #95).
+        // Correction possible : plafonner le texte clair à 65 536 - 28 octets à l'émission.
+        withKnownIssue("Un bloc produit par chiffrerAESGCM pour 65 536 octets clairs est refusé par dechiffrerAESGCM") {
+            _ = try ServiceCanalChiffreCrypto.dechiffrerAESGCM(donneesCombinees: bloc, cle: cle, donneesAssociees: aad)
         }
     }
 
@@ -337,6 +357,121 @@ struct CryptoCasLimitesTests {
         #expect(throws: ErreurCanalChiffreCrypto.integriteOuDechiffrementAESGCMEchoue) {
             _ = try canal.dechiffrerMessageDepuisIPhone(blocSession1)
         }
+    }
+
+    /// Fabrique un échange ECDH dont la clé éphémère brute est donnée, signé (ou non) par la clé d'identité de l'iPhone.
+    private func messageECDH(
+        cleEphemereBrute: Data,
+        service: ServiceAppairageCrypto,
+        clePriveeIPhone: P256.Signing.PrivateKey,
+        signe: Bool
+    ) throws -> MessageEchangeECDHIPhone {
+        guard let cleMac = service.clePubliqueIdentiteMac else { throw ErreurCanalChiffreCrypto.pairNonAppaire }
+        let signature: Data = signe
+            ? try clePriveeIPhone.signature(for: ServiceCanalChiffreCrypto.construireDonneesSignatureECDHIPhone(
+                clePubliqueEphemeralIPhoneBrute: cleEphemereBrute,
+                clePubliqueIdentiteMacBrute: cleMac.rawRepresentation
+            )).rawRepresentation
+            : Data(repeating: 0x01, count: 64)
+        return MessageEchangeECDHIPhone(clePubliqueEphemeralIPhoneBrute: cleEphemereBrute, signatureIdentiteIPhone: signature)
+    }
+
+    @Test("Contre S1 : une clé éphémère de 64 octets nuls, ou un point dont x est valide mais y faux, n'ouvre jamais le canal",
+          arguments: [true, false])
+    func echangeECDHAvecPointInvalideNeOuvrePasLeCanal(signe: Bool) throws {
+        let (service, clePriveeIPhone, _) = try appairer()
+
+        // Point dont x est celui d'une vraie clé P-256 mais dont y est faux (dernier octet modifié)
+        var xValideYFaux = P256.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        xValideYFaux[xValideYFaux.count - 1] ^= 0x01
+        let cas: [Data] = [Data(repeating: 0x00, count: 64), xValideYFaux]
+
+        // `signe == true` : hypothèse la plus défavorable, l'attaquant a la clé d'identité de l'iPhone et signe son point.
+        for cleBrute in cas {
+            let canal = ServiceCanalChiffreCrypto(serviceAppairage: service)
+            let message = try messageECDH(cleEphemereBrute: cleBrute, service: service, clePriveeIPhone: clePriveeIPhone, signe: signe)
+            // Constat observé le 09/12/2026 (macOS 14.8.9) : signé, le point arrive jusqu'à l'accord de clé, que CryptoKit refuse
+            // (`accordECDHImpossible`) ; non signé, c'est la vérification de signature qui le refuse. Dans les deux cas le canal reste fermé.
+            let erreurAttendue: ErreurCanalChiffreCrypto = signe ? .accordECDHImpossible : .signatureEphemeralInvalide
+            #expect(throws: erreurAttendue) { _ = try canal.etablirCanalDepuisMessageIPhone(message) }
+            #expect(!canal.estOuvert)
+        }
+    }
+
+    @Test("Contre S1 : un point P-256 hors courbe ne donne jamais de secret partagé (l'import ne le valide pas, l'accord de clé le refuse)")
+    func pointHorsCourbeRefuseParLAccordDeCle() throws {
+        let zeros = Data(repeating: 0x00, count: 64)
+        let cle = P256.KeyAgreement.PrivateKey()
+
+        // CONSTAT observé le 09/12/2026 (macOS 14.8.9, CryptoKit du système) : `PublicKey(rawRepresentation:)` ACCEPTE
+        // 64 octets nuls, c'est-à-dire que l'import ne valide pas le point. Le refus se produit seulement à l'accord de clé.
+        // Ce constat dépend de la version de CryptoKit : on n'affirme donc pas l'import dans ce test, seulement la propriété
+        // de sécurité qui compte : aucun secret partagé n'est jamais produit pour un point hors courbe.
+        if let pointImporte = try? P256.KeyAgreement.PublicKey(rawRepresentation: zeros) {
+            #expect(throws: (any Error).self) {
+                _ = try cle.sharedSecretFromKeyAgreement(with: pointImporte)
+            }
+        }
+        // Sinon, l'import a refusé le point : propriété également respectée.
+    }
+
+    @Test("Contre T2 : un ancien échange ECDH rejoué ne devrait pas remplacer la session en cours (point 4 de la revue MAC-3)")
+    func rejeuDUnAncienEchangeECDH() throws {
+        let (service, clePriveeIPhone, _) = try appairer()
+        let canal = ServiceCanalChiffreCrypto(serviceAppairage: service)
+        let session = try ouvrirCanal(service: service, clePriveeIPhone: clePriveeIPhone, canal: canal)
+        let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(
+            donneesClaires: Data("message de la session en cours".utf8),
+            cle: session.cles.cleIPhoneVersMac,
+            donneesAssociees: ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
+        )
+        #expect(try canal.dechiffrerMessageDepuisIPhone(bloc) == Data("message de la session en cours".utf8))
+
+        // Un espion rejoue l'échange ECDH signé, capturé au début de la session : il est valide, donc le Mac l'accepte
+        // et dérive de NOUVELLES clés (clé éphémère Mac différente). Les clés de la session en cours sont remplacées.
+        _ = try canal.etablirCanalDepuisMessageIPhone(session.messageECDH)
+
+        // Comportement attendu en sécurité : la session de l'iPhone légitime continue de fonctionner.
+        // Marqué « problème connu » : le test échoue aujourd'hui (à décider avec Aida : preuve de fraîcheur côté Mac).
+        withKnownIssue("Un échange ECDH rejoué remplace la session en cours : l'iPhone légitime ne peut plus envoyer") {
+            let clair = try canal.dechiffrerMessageDepuisIPhone(bloc)
+            #expect(clair == Data("message de la session en cours".utf8))
+        }
+    }
+
+    @MainActor
+    @Test("Contre T2 et D2 : une trame légitime rejouée 3 fois ne coupe pas la session (corrigé dans MAC-6, test de non-régression)")
+    func trameLegitimeRejoueeTroisFoisNeCoupePasLaSession() throws {
+        let (service, clePriveeIPhone, _) = try appairer()
+        let canal = ServiceCanalChiffreCrypto(serviceAppairage: service)
+        let viewModel = CentraleMacViewModel(
+            serviceReception: FauxServiceReceptionAlertes(),
+            serviceAppairage: service,
+            serviceCanalChiffre: canal
+        )
+        let session = try ouvrirCanal(service: service, clePriveeIPhone: clePriveeIPhone, canal: canal)
+        let signataire = SignataireMemoireP256(clePrivee: clePriveeIPhone)
+        let t0 = Self.instantFixe
+
+        let trame = try ServiceEvenementsSignesCrypto.encoderEtChiffrerEvenementCoteIPhone(
+            evenement: try evenement(1, signataire: signataire),
+            cleSessionIPhoneVersMac: session.cles.cleIPhoneVersMac
+        )
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(trame, dateReferenceMac: t0))
+
+        // Rejeu exact, 3 fois (au-delà du seuil d'échecs du limiteur), espacé pour rester sous le plafond de débit
+        for i in 1...3 {
+            #expect(!viewModel.recevoirEvenementSigneEtChiffre(trame, dateReferenceMac: t0.addingTimeInterval(Double(i) * 0.3)))
+        }
+        #expect(canal.estOuvert)
+
+        // La session légitime continue : le message suivant de l'iPhone est accepté
+        let suivante = try ServiceEvenementsSignesCrypto.encoderEtChiffrerEvenementCoteIPhone(
+            evenement: try evenement(2, signataire: signataire),
+            cleSessionIPhoneVersMac: session.cles.cleIPhoneVersMac
+        )
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(suivante, dateReferenceMac: t0.addingTimeInterval(2)))
+        #expect(viewModel.alertesRecues.count == 2)
     }
 
     @Test("Contre D2/E2 : un échange ECDH invalide reçu pendant une session ouverte ne doit pas la détruire")
