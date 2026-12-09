@@ -213,5 +213,26 @@ struct AttaquesReseauTests {
         try await Task.sleep(nanoseconds: 1_000_000_000)
         #expect(try await clientLegitimeServi(obs, attendus: 1))
     }
+
+    @Test("RT4-F4 (D2) : un client non authentifié qui envoie une trame toutes les 4 s ne doit pas garder l'unique place")
+    func accaparementDeLaPlace() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let accapareur = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { accapareur.pret }
+        let trame = try TramesAttaque.alerteValideEnClair()
+        // 3 trames espacées de 4 s : 12 s au total, au-delà des 10 s accordées à une connexion sans échange valide.
+        for _ in 0..<3 {
+            accapareur.envoyer(trame)
+            try await Task.sleep(nanoseconds: 4_000_000_000)
+        }
+        // Comportement décidé par Aida pour MAC-8 : une connexion sans échange valide sous 10 s est fermée.
+        // Constat actuel (RT4-F4) : elle reste ouverte, et le client légitime est refusé. À corriger avec MAC-8 ;
+        // quand ce sera fait, ce test échouera : retirer alors l'enveloppe `withKnownIssue`.
+        await withKnownIssue("RT4-F4 : le délai de 10 s est réarmé par chaque trame, même non authentifiée") {
+            #expect(accapareur.ferme, "La connexion non authentifiée aurait dû être fermée")
+        }
+        accapareur.couper()
+    }
 }
 #endif
