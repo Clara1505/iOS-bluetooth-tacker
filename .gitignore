@@ -63,3 +63,6 @@ fastlane/test_output
 
 #Scipts de creation des issues
 scripts/
+
+# macOS : fichiers créés par le Finder, sans intérêt pour le dépôt
+.DS_Store
