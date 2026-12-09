@@ -216,10 +216,15 @@ public final class CentraleMacViewModel {
             }
         }
 
-        serviceReception.surReceptionAlerte = { [weak self] nouvelleAlerte in
+        // Chemin en clair coupé (revue d'Aida sur la PR MAC-3, menaces S2 et T1) : une alerte JSON reçue
+        // par TCP n'est ni chiffrée ni authentifiée, donc elle n'est JAMAIS enregistrée (échec en sécurité).
+        // Seul le chemin `recevoirAlerteChiffree` (déchiffrement AES-GCM authentifié) alimente l'historique.
+        // L'alerte reçue est ignorée volontairement (`_`) : on compte seulement le rejet, sans la conserver.
+        serviceReception.surReceptionAlerte = { [weak self] _ in
             guard let self = self else { return }
             self.executerSurFilPrincipal {
-                self.enregistrerAlerteEnMemoire(nouvelleAlerte)
+                self.nombreTramesRejetees += 1
+                self.derniereErreurTransport = .alerteEnClairRefusee
             }
         }
 
@@ -244,7 +249,11 @@ public final class CentraleMacViewModel {
 
     /// Ajoute une alerte validée en tête d'historique en mémoire, en ignorant les doublons d'`id`
     /// et en respectant le plafond `nombreMaxAlertesEnMemoire`.
-    private func enregistrerAlerteEnMemoire(_ alerte: Alerte) {
+    ///
+    /// Visibilité `internal` (et non `private`) uniquement pour que les tests du module (`@testable`) puissent
+    /// tester l'historique sans passer par le canal chiffré. Elle n'est appelée en production que depuis
+    /// `recevoirAlerteChiffree`, après authentification AES-GCM.
+    func enregistrerAlerteEnMemoire(_ alerte: Alerte) {
         // Déduplication par identifiant d'événement.
         guard !alertesRecues.contains(where: { $0.id == alerte.id }) else {
             return

@@ -233,8 +233,9 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
             }
 
             // Décodage et validation métier de l'alerte (sans ! ni try!).
-            // Note : en MAC-3 et MAC-4, le déchiffrement AES-256-GCM et la vérification de signature
-            // Secure Enclave + compteur anti-rejeu s'inséreront juste avant ce décodage.
+            // Note : ce décodage lit du JSON en clair, donc NON authentifié. Le ViewModel refuse ces alertes
+            // (`alerteEnClairRefusee`). Le branchement du déchiffrement AES-256-GCM sur ce flux TCP reste à faire
+            // (issue MAC-8) ; en attendant, aucune alerte reçue du réseau n'est enregistrée.
             do {
                 let alerte = try CadrageTrameTCP.decoderAlerte(depuis: chargeUtile)
                 self.notifierAlerte(alerte)
