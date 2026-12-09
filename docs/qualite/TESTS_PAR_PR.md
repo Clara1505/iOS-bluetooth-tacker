@@ -152,3 +152,20 @@ Quelques tests montrent un losange gris dans le navigateur de tests : leur statu
 | MAC-T1 à MAC-T6 | À faire | Centrale Mac, après la migration |
 | MIG-1 à MIG-3 | OK | |
 | MIG-4 | À faire | Aperçus des écrans « Liste » et « Réglages » |
+
+## 9. Résultats du 09/12/2026 (centrale Mac, Mac de Clara, macOS 14.8.9, Xcode 16.2)
+
+Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements faits par Claude sont indiqués comme tels : ils comptent comme des vérifications automatiques, pas comme des tests manuels de Clara.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| MAC-T1 | OK (lancé par Claude) | `swift build` : « Build complete » sur `dev` (924fb24) et sur la branche MAC-6 |
+| MAC-T2 | OK (lancé par Claude) | 33 tests sur `dev` (924fb24) ; 37 tests sur la branche MAC-6 (8 lancements consécutifs sans échec). Remplace les « 36 tests dont 4 échecs connus » : les échecs venaient d'une course sur le fil principal et d'une troncature de l'horodatage, corrigées dans MAC-1, MAC-4 et MAC-7. À refaire par Clara |
+| MAC-T3 | OK | `swift run CentraleMacApp` : la fenêtre s'ouvre |
+| MAC-T4 | OK avec réserve | Le QR code est généré. La lisibilité de l'empreinte courte n'a pas été confirmée |
+| MAC-T5 | Partiel | Fermeture de la fenêtre : aucun fichier d'historique ni de clé trouvé sur le disque. **Non testés** : Cmd+Q, plantage, `kill -9` |
+| MAC-5 (ouverture de l'app) | OK | L'app s'ouvre avec le coffre d'historique chiffré |
+| PR #82 (MAC-5), tests manuels | OK | « Les tests sont réalisés, aucun problème » (retour de Clara, détail des cas non consigné) |
+| MAC-T6 | À faire | Décision en attente |
+
+**Limites connues, non testées** : aucune alerte réelle n'arrive à la centrale. Le canal chiffré n'est pas branché sur le flux TCP (issue MAC-8, #92) et l'iPhone n'a aucun code d'envoi réseau. Rien ne permet donc d'affirmer qu'un iPhone peut envoyer une alerte à la centrale.

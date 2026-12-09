@@ -447,3 +447,95 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-09 11:50
 - **Auteur** : Clara
 - **Prompt** : Pour l'acces github, utilise ma clé SSH, pour la pile, on corrige chaque branche dans l'ordre, oui ouvre la PR MAC-3, je valide ta proposition pour les tests flaky. Pour l'odre proposer je valide
+---
+- **Date et heure** : 2026-12-09 11:56
+- **Auteur** : Clara
+- **Prompt** : C'est fait, j'ai chargé la clé, tu peux pousser
+---
+- **Date et heure** : 2026-12-09 11:56
+- **Auteur** : Clara
+- **Prompt** : oui, crée l'issue et ouvre la PR
+---
+- **Date et heure** : 2026-12-09 11:58
+- **Auteur** : Clara
+- **Prompt** : La PR vient d'être merge par un membre du groupe, tu as mon go pour continuer
+---
+- **Date et heure** : 2026-12-09 12:03
+- **Auteur** : Clara
+- **Prompt** : 1. oui c'est ok ca evitera les conflits, 2. oui push, 3. oui ouvre la PR
+---
+- **Date et heure** : 2026-12-09 12:03
+- **Auteur** : Clara
+- **Prompt** : oui ouvre la PR
+---
+- **Date et heure** : 2026-12-09 12:07
+- **Auteur** : Clara
+- **Prompt** : La fusion n'est pas réalisée, Aida a ajouter un commentaire, il faut regler le probleme avant de passer a la suite
+---
+- **Date et heure** : 2026-12-09 12:10
+- **Auteur** : Clara
+- **Prompt** : oui option A, et crée l'issue MAC-8 après me l'avoir montrée
+---
+- **Date et heure** : 2026-12-09 12:12
+- **Auteur** : Clara
+- **Prompt** : oui, crée l'issue, pousse et poste le commentaire
+---
+- **Date et heure** : 2026-12-09 12:15
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go pour MAC-4
+---
+- **Date et heure** : 2026-12-09 12:20
+- **Auteur** : Clara
+- **Prompt** : 1. oui 2. oui aussi, 3. retire le
+---
+- **Date et heure** : 2026-12-09 12:22
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 12:23
+- **Auteur** : Clara
+- **Prompt** : corrige la description de la PR #84, ensuite je previens les autres et je te dirais quand c'est fusionné
+---
+- **Date et heure** : 2026-12-09 12:28
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 12:35
+- **Auteur** : Clara
+- **Prompt** : ca demarre, le QRcode est généré, par contre j'ai pas bien compris l'histoire des fichiers d'historique
+---
+- **Date et heure** : 2026-12-09 12:55
+- **Auteur** : Clara
+- **Prompt** : pour 3, quand je ferme le terminal reprend la main, et pour 4 aucunes lignes
+---
+- **Date et heure** : 2026-12-09 12:55
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 13:06
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 13:16
+- **Auteur** : Clara
+- **Prompt** : les tests sont réalisé, aucun problèmes. oui tu peux push, 2. oui 3. oui
+---
+- **Date et heure** : 2026-12-09 13:16
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:12
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 14:15
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 14:16
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:18
+- **Auteur** : Clara
+- **Prompt** : Fais les chantiers dans l'ordre
