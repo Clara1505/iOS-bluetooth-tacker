@@ -415,7 +415,7 @@ struct CryptoCasLimitesTests {
         // Sinon, l'import a refusé le point : propriété également respectée.
     }
 
-    @Test("Contre T2 : un ancien échange ECDH rejoué ne devrait pas remplacer la session en cours (point 4 de la revue MAC-3)")
+    @Test("Contre T2 : un ancien échange ECDH valide rejoué ne devrait pas remplacer la session en cours (RT4-F3, point 4 de la revue MAC-3)")
     func rejeuDUnAncienEchangeECDH() throws {
         let (service, clePriveeIPhone, _) = try appairer()
         let canal = ServiceCanalChiffreCrypto(serviceAppairage: service)
@@ -433,7 +433,7 @@ struct CryptoCasLimitesTests {
 
         // Comportement attendu en sécurité : la session de l'iPhone légitime continue de fonctionner.
         // Marqué « problème connu » : le test échoue aujourd'hui (à décider avec Aida : preuve de fraîcheur côté Mac).
-        withKnownIssue("Un échange ECDH rejoué remplace la session en cours : l'iPhone légitime ne peut plus envoyer") {
+        withKnownIssue("RT4-F3 : un échange ECDH valide rejoué remplace la session en cours : l'iPhone légitime ne peut plus envoyer") {
             let clair = try canal.dechiffrerMessageDepuisIPhone(bloc)
             #expect(clair == Data("message de la session en cours".utf8))
         }
