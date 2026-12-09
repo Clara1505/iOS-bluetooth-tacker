@@ -43,8 +43,9 @@ Avant chaque série : Xcode > Product > Clean Build Folder, puis compiler. L'app
 ## 4. Tests par fonctionnalité iPhone
 
 **Point important constaté sur `dev` (à confirmer à l'exécution) :** `IOSBluetoothTrackerApp` n'affiche que l'écran « Contrôle de sécurité ».
-Les écrans d'enrôlement (TRU-1) et de liste de confiance (TRU-5) ne sont **pas atteignables** depuis l'app tant que le hacheur HMAC (TRU-6) n'est pas branché :
-leur comportement ne se vérifie donc que par les tests unitaires et les aperçus Xcode (`#Preview`). Tout appareil est alors traité comme inconnu.
+Les écrans d'enrôlement (TRU-1) et de liste de confiance (TRU-5) ne sont **pas atteignables** depuis l'app, même avec le hacheur HMAC branché (TRU-6) :
+leur comportement ne se vérifie donc que par les tests unitaires. **Correction du 09/12 :** ces vues n'ont pas de `#Preview` (seule `BalayageVue.swift` en a trois),
+la vérification visuelle prévue au départ n'est pas réalisable pour l'instant.
 
 ### IOS-2 – Balayage Bluetooth de 30 s (responsable : Rachel)
 
@@ -82,7 +83,7 @@ Ces fonctions sont couvertes par les tests unitaires (COM-3). Tests manuels poss
 
 | ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
 |---|---|---|---|
-| TRU-A | Dans Xcode, ouvrir l'aperçu (`#Preview`) des vues d'enrôlement et de liste | Les écrans s'affichent avec des données fictives ; texte « biométrie (Face ID ou Touch ID) » dans les réglages | `EnrolementVue.swift`, `ListeConfianceVue.swift`, `ReglesVue.swift` ; Eva |
+| TRU-A | ~~Dans Xcode, ouvrir l'aperçu (`#Preview`) des vues d'enrôlement et de liste~~ **Non réalisable** : ces vues n'ont pas de `#Preview`. À reprendre si des aperçus sont ajoutés (PR séparée avec Eva) ou quand les écrans seront atteignables | Les écrans s'affichent avec des données fictives ; texte « biométrie (Face ID ou Touch ID) » dans les réglages | `EnrolementVue.swift`, `ListeConfianceVue.swift`, `ReglesVue.swift` ; Eva |
 | TRU-B | Vérifier les tests `ListeDeConfianceTests`, `ModificateurListeTest`, `EnrolementTests`, `ListeConfianceVueModeleTests` dans COM-3 | Tous passent, y compris avec le mode `.biometrie` | Eva ; Aida (sécurité) |
 | TRU-C | Test `MigrationIOS15Tests` « format sérialisé » | Le mode biométrie reste écrit `"faceID"` | `Modele.swift` ; Aida (format signé) |
 | TRU-D (11PM, iPhone 7) | **Dès que l'écran sera branché (TRU-6)** : ajouter puis retirer un appareil, en annulant l'authentification une fois | Annulation : liste inchangée et message d'erreur. **Hypothèse non testée** : Touch ID sur iPhone 7 déclenche bien `userPresence`. Voir RT2-23 | Eva ; Aida |
@@ -109,7 +110,7 @@ Ces points seront traités **après** la migration, dans les PR d'Onur ; le code
 | MIG-1 | COM-1 à COM-3 | Voir section 3 | Clara me renvoie les messages d'erreur |
 | MIG-2 | Les tests `AttenteTests` et `MigrationIOS15Tests` (16 tests) | Tous passent | Idem |
 | MIG-3 | IOS2-1 à IOS2-7 sur iPhone 7 | Comportement identique à celui de `dev` avant migration | Idem |
-| MIG-4 | Écrans « Liste » et « Réglages » en aperçu (TRU-A) | Navigation en pile, titre visible, pas de double colonne | `ListeConfianceVue.swift`, `ReglesVue.swift` |
+| MIG-4 | ~~Écrans « Liste » et « Réglages » en aperçu (TRU-A)~~ **Non réalisable** (pas de `#Preview`, voir TRU-A) | Navigation en pile, titre visible, pas de double colonne | `ListeConfianceVue.swift`, `ReglesVue.swift` |
 
 ## 7. Suivi des bugs trouvés
 
@@ -117,4 +118,71 @@ Remplir au fil des tests (aucun identifiant d'appareil réel).
 
 | N° | Test | Observé | Fichier | Responsable | État |
 |---|---|---|---|---|---|
-| | | | | | |
+| B1 | IOS5-1, IOS3-2 | À l'école (lieu très fréquenté), les 2 balayages donnent 200 appareils (plafond atteint) et **tous** en « Alerte », y compris les appareils de Clara (liste de confiance non branchée, TRU-6). Les seuils (proche ≥ -60 dBm, présent ≥ 20 s) ne distinguent pas un traceur d'un appareil voisin. Cause possible, **non testée** : identifiants Bluetooth changeants (RR2) | `ReglesAlerte.swift` (seuils), ARCH-4 | Rachel et le groupe (décision sur les seuils) ; Aida (RR2) | Ouvert, défaut de conception. À retester dans un lieu calme |
+| B2 | IOS2-7 | Pendant un nouveau balayage, l'ancien message « interrompu » reste affiché sous « Balayage en cours… » (`resultat` n'est pas remis à `nil` au démarrage) | `BalayageVueModele.swift` (`lancerControle`) | Rachel | Ouvert, mineur. Comportement déjà présent sur `dev`, pas causé par PM-11 |
+
+## 8. Résultats des tests du 02/12/2026 (Clara, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Les 96 tests unitaires et les 2 tests d'interface passent (rapport Xcode, test exécuté avec l'iPhone 7 comme destination).
+Quelques tests montrent un losange gris dans le navigateur de tests : leur statut exact n'a pas été vérifié dans le rapport (Cmd+9). **À contrôler.**
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded », Xcode 16.2 |
+| COM-2 | OK | Navigateur de problèmes vide, aucun avertissement |
+| COM-3 | OK | 96 tests Swift Testing |
+| COM-4 | Sans objet | Swift Testing fonctionne avec une cible iOS 15 : hypothèse confirmée |
+| COM-5 | OK | Installation et lancement sur iPhone 7. L'application `IOSBluetoothTrackerUITests-Runner` apparaît aussi : normal (lanceur des tests d'interface), à supprimer de l'iPhone |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | À faire | Recherche dans le diff, à faire à la relecture de la PR |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche |
+| IOS2-1 | OK | Permission demandée à l'appui sur le bouton |
+| IOS2-2 | OK | Balayage d'environ 30 s, bouton grisé |
+| IOS2-3 | OK | Aucun plantage : `MainActor.assumeIsolated` fonctionne sur iOS 15.8.7 (hypothèse confirmée sur cet iPhone) |
+| IOS2-4 | OK | « l'accès au Bluetooth est refusé », jamais « Aucun appareil » |
+| IOS2-5 | OK | « le Bluetooth est éteint » |
+| IOS2-6 | OK | « le balayage a été interrompu » |
+| IOS2-7 | OK | Un seul balayage à la fois ; voir B2 |
+| IOS3-1 | OK | Nom (ou « Appareil sans nom ») et dBm, aucun identifiant affiché |
+| IOS3-2 | OK | Tri par signal le plus fort |
+| IOS3-3, IOS3-4 | À faire | |
+| IOS5-1 | OK avec réserve | Aucun appareil « Confiance » (attendu) ; voir B1 |
+| IOS5-2 à IOS5-4 | À faire | Dépendent d'un lieu calme et d'un traceur |
+| TRU-A à TRU-D | Voir section 9 | Écrans non atteignables, même après TRU-6 |
+| MAC-T1 à MAC-T6 | À faire | Centrale Mac, après la migration |
+| MIG-1 à MIG-3 | OK | |
+| MIG-4 | Non réalisable | Pas de `#Preview` sur ces vues (voir section 9) |
+
+## 9. Résultats des tests de TRU-6 (Clara, 08 et 09/12/2026, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Branche `feat/TRU-6-hachage-purge`, commit `13995b9` (hacheur HMAC-SHA256, purge 72 h, premier lancement ; PR #86 d'Eva).
+Ce code contenait déjà la migration PM-11 (fusion de la branche PM-11 par Eva) : aucune modification de code n'a été nécessaire pour Xcode 16.2 / iOS 15.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded » le 08/12 |
+| COM-2 | OK | Navigateur de problèmes vide |
+| COM-3 | OK | **115 tests passés** sur l'iPhone 7 (iOS 15.8.7), aucun échec ni test ignoré. Cohérent avec 96 (PM-11) + 17 (TRU-6) + 2 tests d'interface ; la décomposition est déduite, pas lue suite par suite |
+| COM-5 | OK | Lancement 1 (création de la clé) et lancement 2 (relecture de la clé) : aucun plantage, balayage abouti dans les deux cas |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | Fait par Claude, à confirmer | Recherche dans le code ajouté par TRU-6 : aucune API postérieure à iOS 15 (seulement des commentaires qui les citent), aucun `!`, `try!`, `fatalError`, `print` ni secret en dur. À confirmer par un relecteur humain |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche (double appui sur le bouton Home) |
+| TRU-A | Non réalisable | Pas de `#Preview` sur les vues d'enrôlement, de liste et de réglages |
+| TRU-B, TRU-C | OK | Inclus dans les 115 tests verts (suites TRU-3 et TRU-5 vues en vert dans le rapport) |
+| TRU-D | Non réalisable | L'app n'affiche que l'écran de balayage : aucun accès aux écrans d'enrôlement et de liste |
+| MIG-4 | Non réalisable | Voir TRU-A |
+
+Tests propres à TRU-6 (suites vues en vert dans le rapport Xcode) :
+
+| Suite | Tests | Résultat |
+|---|---|---|
+| Hachage des identifiants (TRU-6, I5) | 8, dont le vecteur public RFC 4231 (HMAC-SHA256 vérifié sur l'iPhone 7) | OK |
+| Purge à 72 h (TRU-6, I5) | 6, dont 71 h 59 conservée, 72 h exactement supprimée, date dans le futur supprimée | OK |
+| Premier lancement (TRU-6, I5) | 3, dont la nouvelle tentative après échec | OK |
+
+**Limites de ces résultats :**
+- `MagasinCleKeychain` (vrai Keychain) n'a **aucun test automatique** : seul un magasin en mémoire est testé. Sur l'appareil, on a seulement constaté l'absence de plantage.
+- L'écran ne distingue pas « hacheur actif » de « échec silencieux » (`creerVerificateur` renvoie `nil`, tout appareil reste inconnu). Le bon fonctionnement du HMAC dans l'app sur l'appareil n'est donc **pas démontré**.
+- La réinstallation propre (suppression de l'app puis premier lancement) n'a pas été faite.
+- Au premier lancement de cette version, la liste de confiance et la clé HMAC déjà présentes sur l'iPhone sont supprimées (CHOIX_CRYPTO §3.8) : comportement voulu.
+- Le défaut B1 (alertes massives en lieu fréquenté) reste ouvert : la liste de confiance est vide, donc tout appareil reste « inconnu ».

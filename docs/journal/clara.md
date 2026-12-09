@@ -243,3 +243,45 @@ depuis l'historique de la conversation.
 - **Date et heure** : 2026-11-26 11:02
 - **Auteur** : Clara
 - **Prompt** : Occupe toi maintenantt de la documentation, de la mise en place de la fiche de tests, du journal, de la mise a jour des issues. N'ouvre pas la PR tout de suite, tu vas d'abord me guider pour les tests, une fois qu'on aura la liste exhaustive des bugs, on previendra les autres
+
+---
+- **Date et heure** : 2026-12-08 18:39
+- **Auteur** : Clara
+- **Prompt** : Normalement ma PR a été relu et merge. Dernière étape du downgrade c'est TRU-6, le code est encore sur une version de Xcode trop élever il me semble, dans l'idée, il faudrait merge dev sur la branche de tru-6, faire les modifications nécessaires, je teste et je ferais la PR, mais avant la partie avant les tests tu t'en occupe
+
+---
+- **Date et heure** : 2026-12-08 18:44
+- **Auteur** : Clara
+- **Prompt** : Attend je n'ai pas bien compris, la branche de TRU-6 est déjà avec les modifications qu'on a apporter avec PM-11 ? Si oui, dans ce cas je n'ai que les tests a faire on est d'accord ? Si c'est le cas, guide moi dans les tests a réaliser afin d'être sure de ne rien oublié
+---
+- **Date et heure** : 2026-12-08 18:53
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : git pull, git switch feat/TRU-6-hachage-purge, git pull] et redonne moi les commande pour lancer les tests ect, j'ai oublié
+---
+- **Date et heure** : 2026-12-08 18:54
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : git log --oneline -1, git status --short, git diff du project.pbxproj]
+---
+- **Date et heure** : 2026-12-08 18:59
+- **Auteur** : Clara
+- **Prompt** : build succeed avec Cmd+B entries dans le navigateur de problème, j'ai lancer le Cmd+U
+---
+- **Date et heure** : 2026-12-08 19:06
+- **Auteur** : Clara
+- **Prompt** : [2 captures d'écran Xcode : navigateur de rapports] oui c'est qu'il est vide, voila les résultat du Cmd+9
+---
+- **Date et heure** : 2026-12-08 19:10
+- **Auteur** : Clara
+- **Prompt** : [6 captures d'écran Xcode : rapport des 115 tests] c'est trop long de tout screen, mais tout est au vert
+---
+- **Date et heure** : 2026-12-08 19:17
+- **Auteur** : Clara
+- **Prompt** : je comprend pas la différence entre 2 et 3, j'ai exactement le meme résultat
+---
+- **Date et heure** : 2026-12-09 08:36
+- **Auteur** : Clara
+- **Prompt** : je confirme qu'il n'y a pas de plantage de l'appli et que le balayage a abouti dans les deux cas. je ne sais pas ce qu'est la vignette du sélecteur d'app, mais quand je mets l'appli en arrière plan, il n'y a rien qui s'affiche. je vois ou les aperçu Xcode des écrans Liste en Réglage ?
+---
+- **Date et heure** : 2026-12-09 08:38
+- **Auteur** : Clara
+- **Prompt** : oui c'est bon, c'est entièrement blanc, On vas faire A c'est plus rapide
