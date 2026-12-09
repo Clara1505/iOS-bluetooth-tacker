@@ -219,6 +219,30 @@ struct CryptoCasLimitesTests {
         #expect(!service.estAppaire)
     }
 
+    @Test("Contre D2/E2 : une demande d'appairage invalide ne doit pas détruire le QR code en cours (RT4-F2)")
+    func demandeInvalideNeDetruitPasLeQR() throws {
+        let service = ServiceAppairageCrypto()
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let cleIPhone = P256.Signing.PrivateKey()
+
+        // Un attaquant qui connaît l'adresse et le port envoie une demande dont la signature est quelconque
+        let attaque = DemandeAppairageIPhone(
+            clePubliqueIPhoneBrute: cleIPhone.publicKey.rawRepresentation,
+            nonceAppairage: charge.nonceAppairage,
+            signaturePreuveIPhone: Data(repeating: 0x01, count: 64)
+        )
+        #expect(throws: ErreurAppairageCrypto.self) { _ = try service.traiterDemandeAppairageIPhone(attaque) }
+        #expect(!service.estAppaire)
+
+        // Le vrai iPhone envoie ensuite sa demande valide.
+        // Comportement attendu en sécurité : elle est acceptée (le QR affiché reste utilisable).
+        // Marqué « problème connu » : le test échoue aujourd'hui (rapport RT4-F2, `echouerEnSecurite` efface la clé du Mac).
+        let valide = try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: charge)
+        withKnownIssue("Une demande invalide met l'appairage en état « rejeté » et efface la clé du Mac (RT4-F2)") {
+            _ = try service.traiterDemandeAppairageIPhone(valide)
+        }
+    }
+
     @Test("Contre S1 : une demande d'appairage non appairée n'ouvre jamais de canal chiffré")
     func canalImpossibleSansAppairage() throws {
         let service = ServiceAppairageCrypto()
