@@ -43,8 +43,9 @@ Avant chaque série : Xcode > Product > Clean Build Folder, puis compiler. L'app
 ## 4. Tests par fonctionnalité iPhone
 
 **Point important constaté sur `dev` (à confirmer à l'exécution) :** `IOSBluetoothTrackerApp` n'affiche que l'écran « Contrôle de sécurité ».
-Les écrans d'enrôlement (TRU-1) et de liste de confiance (TRU-5) ne sont **pas atteignables** depuis l'app tant que le hacheur HMAC (TRU-6) n'est pas branché :
-leur comportement ne se vérifie donc que par les tests unitaires et les aperçus Xcode (`#Preview`). Tout appareil est alors traité comme inconnu.
+Les écrans d'enrôlement (TRU-1) et de liste de confiance (TRU-5) ne sont **pas atteignables** depuis l'app, même avec le hacheur HMAC branché (TRU-6) :
+leur comportement ne se vérifie donc que par les tests unitaires. **Correction du 09/12 :** ces vues n'ont pas de `#Preview` (seule `BalayageVue.swift` en a trois),
+la vérification visuelle prévue au départ n'est pas réalisable pour l'instant.
 
 ### IOS-2 – Balayage Bluetooth de 30 s (responsable : Rachel)
 
@@ -82,7 +83,7 @@ Ces fonctions sont couvertes par les tests unitaires (COM-3). Tests manuels poss
 
 | ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
 |---|---|---|---|
-| TRU-A | Dans Xcode, ouvrir l'aperçu (`#Preview`) des vues d'enrôlement et de liste | Les écrans s'affichent avec des données fictives ; texte « biométrie (Face ID ou Touch ID) » dans les réglages | `EnrolementVue.swift`, `ListeConfianceVue.swift`, `ReglesVue.swift` ; Eva |
+| TRU-A | ~~Dans Xcode, ouvrir l'aperçu (`#Preview`) des vues d'enrôlement et de liste~~ **Non réalisable** : ces vues n'ont pas de `#Preview`. À reprendre si des aperçus sont ajoutés (PR séparée avec Eva) ou quand les écrans seront atteignables | Les écrans s'affichent avec des données fictives ; texte « biométrie (Face ID ou Touch ID) » dans les réglages | `EnrolementVue.swift`, `ListeConfianceVue.swift`, `ReglesVue.swift` ; Eva |
 | TRU-B | Vérifier les tests `ListeDeConfianceTests`, `ModificateurListeTest`, `EnrolementTests`, `ListeConfianceVueModeleTests` dans COM-3 | Tous passent, y compris avec le mode `.biometrie` | Eva ; Aida (sécurité) |
 | TRU-C | Test `MigrationIOS15Tests` « format sérialisé » | Le mode biométrie reste écrit `"faceID"` | `Modele.swift` ; Aida (format signé) |
 | TRU-D (11PM, iPhone 7) | **Dès que l'écran sera branché (TRU-6)** : ajouter puis retirer un appareil, en annulant l'authentification une fois | Annulation : liste inchangée et message d'erreur. **Hypothèse non testée** : Touch ID sur iPhone 7 déclenche bien `userPresence`. Voir RT2-23 | Eva ; Aida |
@@ -109,7 +110,7 @@ Ces points seront traités **après** la migration, dans les PR d'Onur ; le code
 | MIG-1 | COM-1 à COM-3 | Voir section 3 | Clara me renvoie les messages d'erreur |
 | MIG-2 | Les tests `AttenteTests` et `MigrationIOS15Tests` (16 tests) | Tous passent | Idem |
 | MIG-3 | IOS2-1 à IOS2-7 sur iPhone 7 | Comportement identique à celui de `dev` avant migration | Idem |
-| MIG-4 | Écrans « Liste » et « Réglages » en aperçu (TRU-A) | Navigation en pile, titre visible, pas de double colonne | `ListeConfianceVue.swift`, `ReglesVue.swift` |
+| MIG-4 | ~~Écrans « Liste » et « Réglages » en aperçu (TRU-A)~~ **Non réalisable** (pas de `#Preview`, voir TRU-A) | Navigation en pile, titre visible, pas de double colonne | `ListeConfianceVue.swift`, `ReglesVue.swift` |
 
 ## 7. Suivi des bugs trouvés
 
