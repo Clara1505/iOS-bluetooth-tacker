@@ -623,3 +623,31 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-09 22:21
 - **Auteur** : Clara
 - **Prompt** : la PR n'est pas fusionner pour l'instant, mais continue quand meme, on reviendra dessus plus tard si besoin. Donc continue avec ce qui ne depend pas de cette PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 22:25
+- **Auteur** : Clara
+- **Prompt** : oui, continue avec la priorité C
+---
+- **Date et heure** : 2026-12-09 22:37
+- **Auteur** : Clara
+- **Prompt** : oui je valide F4, l'inondation en observation dans le rapport
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-10 10:12
+- **Auteur** : Clara
+- **Prompt** : Avant de continuer, 2 des 3 PR on ete fusionnées, mais il y a un commentaire sur la derniere, il faut regler les problemes

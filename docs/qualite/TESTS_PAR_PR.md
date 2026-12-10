@@ -175,6 +175,7 @@ Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements
 | ID | Résultat | Remarque |
 |---|---|---|
 | QA3-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` : `CryptoCasLimitesTests` (PR #95, fusionnée) passe, avec des problèmes connus RT4-F1, RT4-F2, RT4-F3 et plafonds (`withKnownIssue`). Lancement de Clara non consigné |
+| RT4-1 | OK (lancé par Claude) | `AttaquesReseauTests` (PR #99, fusionnée) : vrai client TCP sur la boucle locale contre le vrai serveur de la centrale. `swift test` dans `CentraleMac/` : 74 tests passent avec 5 problèmes connus (RT4-F1, F2, F3, plafonds, F4). Lancement de Clara non consigné. Faille F4 reproduite sur la boucle locale seulement (voir `RT-4-F4-accaparement-de-la-connexion.md`) |
 | QA2-1 à QA2-18 | OK (retour de Clara) | `CasLimitesQA2Tests` lancée via Xcode : « tous les tests passent ». Destination non précisée dans le retour (iPhone 7 attendu) : à confirmer |
 | QA2-19 à QA2-21 | À faire | Doublons refusés, liste plafonnée à 100, nom validé à la suppression : tests `withKnownIssue`, ajoutés après le retour de Clara. Résultat attendu (hypothèse) : réussite avec « problème connu » |
 | QA2-22 | À faire | Si les trois tests « Noms annoncés » échouent sur l'iPhone 7, c'est une faille T5 : `nettoyerNom` dépend de `CharacterSet.controlCharacters` |
@@ -182,3 +183,37 @@ Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements
 **PR #97 (QA-2)** : ouverte, en attente de relecture (Aida, un autre membre). Les trois corrections décidées par Clara (doublons, plafond de 100, validation du nom) ne sont pas codées : PR à part avec Rachel et Eva.
 
 **Non couvert** : `StockageListeDeConfianceSecure` (Keychain, Secure Enclave) n'a aucun test d'intégrité. Il toucherait la vraie liste de l'iPhone : procédure de sauvegarde et validation d'Aida et de Clara nécessaires avant de l'écrire.
+
+## 11. Résultats des tests de TRU-6 (Clara, 08 et 09/12/2026, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Branche `feat/TRU-6-hachage-purge`, commit `13995b9` (hacheur HMAC-SHA256, purge 72 h, premier lancement ; PR #86 d'Eva).
+Ce code contenait déjà la migration PM-11 (fusion de la branche PM-11 par Eva) : aucune modification de code n'a été nécessaire pour Xcode 16.2 / iOS 15.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded » le 08/12 |
+| COM-2 | OK | Navigateur de problèmes vide |
+| COM-3 | OK | **115 tests passés** sur l'iPhone 7 (iOS 15.8.7), aucun échec ni test ignoré. Cohérent avec 96 (PM-11) + 17 (TRU-6) + 2 tests d'interface ; la décomposition est déduite, pas lue suite par suite |
+| COM-5 | OK | Lancement 1 (création de la clé) et lancement 2 (relecture de la clé) : aucun plantage, balayage abouti dans les deux cas |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | Fait par Claude, à confirmer | Recherche dans le code ajouté par TRU-6 : aucune API postérieure à iOS 15 (seulement des commentaires qui les citent), aucun `!`, `try!`, `fatalError`, `print` ni secret en dur. À confirmer par un relecteur humain |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche (double appui sur le bouton Home) |
+| TRU-A | Non réalisable | Pas de `#Preview` sur les vues d'enrôlement, de liste et de réglages |
+| TRU-B, TRU-C | OK | Inclus dans les 115 tests verts (suites TRU-3 et TRU-5 vues en vert dans le rapport) |
+| TRU-D | Non réalisable | L'app n'affiche que l'écran de balayage : aucun accès aux écrans d'enrôlement et de liste |
+| MIG-4 | Non réalisable | Voir TRU-A |
+
+Tests propres à TRU-6 (suites vues en vert dans le rapport Xcode) :
+
+| Suite | Tests | Résultat |
+|---|---|---|
+| Hachage des identifiants (TRU-6, I5) | 8, dont le vecteur public RFC 4231 (HMAC-SHA256 vérifié sur l'iPhone 7) | OK |
+| Purge à 72 h (TRU-6, I5) | 6, dont 71 h 59 conservée, 72 h exactement supprimée, date dans le futur supprimée | OK |
+| Premier lancement (TRU-6, I5) | 3, dont la nouvelle tentative après échec | OK |
+
+**Limites de ces résultats :**
+- `MagasinCleKeychain` (vrai Keychain) n'a **aucun test automatique** : seul un magasin en mémoire est testé. Sur l'appareil, on a seulement constaté l'absence de plantage.
+- L'écran ne distingue pas « hacheur actif » de « échec silencieux » (`creerVerificateur` renvoie `nil`, tout appareil reste inconnu). Le bon fonctionnement du HMAC dans l'app sur l'appareil n'est donc **pas démontré**.
+- La réinstallation propre (suppression de l'app puis premier lancement) n'a pas été faite.
+- Au premier lancement de cette version, la liste de confiance et la clé HMAC déjà présentes sur l'iPhone sont supprimées (CHOIX_CRYPTO §3.8) : comportement voulu.
+- Le défaut B1 (alertes massives en lieu fréquenté) reste ouvert : la liste de confiance est vide, donc tout appareil reste « inconnu ».
