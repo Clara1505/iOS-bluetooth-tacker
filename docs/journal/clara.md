@@ -539,3 +539,119 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-09 14:18
 - **Auteur** : Clara
 - **Prompt** : Fais les chantiers dans l'ordre
+---
+- **Date et heure** : 2026-12-09 14:22
+- **Auteur** : Clara
+- **Prompt** : oui aux trois, crée l'issue PM-13 et pousse la branche, mais regarde la PR 81 avant de continuer, Aida a laisser un commentaire , il faut regler
+---
+- **Date et heure** : 2026-12-09 14:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:28
+- **Auteur** : Clara
+- **Prompt** : oui, montre-moi les textes puis fais-les
+---
+- **Date et heure** : 2026-12-09 14:29
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 14:31
+- **Auteur** : Clara
+- **Prompt** : aida a fusionné
+---
+- **Date et heure** : 2026-12-09 14:32
+- **Auteur** : Clara
+- **Prompt** : Rédige le message MAC-8 pour Aida et Onur
+---
+- **Date et heure** : 2026-12-09 14:33
+- **Auteur** : Clara
+- **Prompt** : on commence par la priorité B
+---
+- **Date et heure** : 2026-12-09 14:43
+- **Auteur** : Clara
+- **Prompt** : oui aux trois, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 14:43
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR et ajoute le rapport
+---
+- **Date et heure** : 2026-12-09 14:44
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR, en plus voila la réponse d'aida et onur [réponse d'Aida et Onur sur le protocole MAC-8 collée ici, voir l'issue #92]
+---
+- **Date et heure** : 2026-12-09 14:49
+- **Auteur** : Clara
+- **Prompt** : oui aux deux, ouvre la PR et rédige RT4-F2
+---
+- **Date et heure** : 2026-12-09 14:52
+- **Auteur** : Clara
+- **Prompt** : oui je valide les 3
+---
+- **Date et heure** : 2026-12-09 14:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour les deux PR
+---
+- **Date et heure** : 2026-12-09 14:54
+- **Auteur** : Clara
+- **Prompt** : On commence par QA-2, et pour la PR 96 elle est prete a être relu ?
+---
+- **Date et heure** : 2026-12-09 15:00
+- **Auteur** : Clara
+- **Prompt** : oui, commence comme ça, il y a un commentaire sur la PR 95, il faut régler ca aussi
+---
+- **Date et heure** : 2026-12-09 15:05
+- **Auteur** : Clara
+- **Prompt** : oui fait ca, mais avant de commencer QA-2, il y auq
+---
+- **Date et heure** : 2026-12-09 15:08
+- **Auteur** : Clara
+- **Prompt** : oui je valide le rapport, mais ne commence pas QA-2 tant que les PR ne sont pas fusionner
+---
+- **Date et heure** : 2026-12-09 16:58
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 17:12
+- **Auteur** : Clara
+- **Prompt** : Via Xcode, tous les tests passent, on refuse les doublons, on plafonne la liste a 100, et on valide le nom, oui tu pousses et tu me montre le texte de la PR
+---
+- **Date et heure** : 2026-12-09 17:15
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 22:21
+- **Auteur** : Clara
+- **Prompt** : la PR n'est pas fusionner pour l'instant, mais continue quand meme, on reviendra dessus plus tard si besoin. Donc continue avec ce qui ne depend pas de cette PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 22:25
+- **Auteur** : Clara
+- **Prompt** : oui, continue avec la priorité C
+---
+- **Date et heure** : 2026-12-09 22:37
+- **Auteur** : Clara
+- **Prompt** : oui je valide F4, l'inondation en observation dans le rapport
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-10 10:12
+- **Auteur** : Clara
+- **Prompt** : Avant de continuer, 2 des 3 PR on ete fusionnées, mais il y a un commentaire sur la derniere, il faut regler les problemes
+---
+- **Date et heure** : 2026-12-10 10:14
+- **Auteur** : Clara
+- **Prompt** : tous les tests sur iPhone ont été effectuer sur l'iPhone 7
