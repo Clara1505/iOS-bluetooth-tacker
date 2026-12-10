@@ -11,8 +11,17 @@ import Testing
 /// ils ne doivent jamais apparaître : sortie console, messages d'erreur, fichiers écrits pendant le test.
 /// Un marqueur tiré au hasard ne peut venir d'un ancien lancement : toute occurrence est une vraie fuite.
 ///
-/// Limite : ces tests tournent dans le processus de test, pas dans l'app lancée à la main. Ils ne disent rien du
-/// swap ni des résidus en mémoire vive après la purge (hypothèse non testée, voir RT2-20).
+/// Limites :
+/// - Ces tests tournent dans le processus de test, pas dans l'app lancée à la main.
+/// - Ils ne voient que `print`, `NSLog` et ce qui s'écrit sur la sortie standard ou d'erreur. `os_log` et `Logger`
+///   écrivent dans le journal système d'Apple : ils échappent à ces tests. Pour eux, le garde-fou reste la
+///   recherche dans le code (COM-7 de la fiche `TESTS_PAR_PR.md`).
+/// - La clé privée de l'iPhone sert de marqueur mais n'entre jamais dans le processus du Mac : la chercher prouve peu.
+///   La clé privée d'identité du Mac n'est pas surveillée (elle est `private` dans le service).
+/// - Ils ne disent rien du swap ni des résidus en mémoire vive après la purge (hypothèse non testée, voir RT2-20).
+///
+/// L'alerte de la séance est de niveau `.alerte` : d'après `PROTOCOLE.md` §8, l'iPhone n'envoie que `info` et `alerte`,
+/// et le Mac refusera `critique` venant de l'iPhone.
 @MainActor
 @Suite("Confidentialité de la séance : logs, messages d'erreur et fichiers (RT2-20, RT2-21, I2, I4)", .serialized)
 struct ConfidentialiteSeanceTests {
@@ -121,7 +130,7 @@ struct ConfidentialiteSeanceTests {
 
         // Événements : un valide, un octet modifié, un rejeu, un bloc trop court, un chiffré avec une mauvaise clé.
         let maintenant = Date()
-        let alerte = Alerte(niveau: .critique, idHache: marqueurs.idHache, balayagesRefs: [UUID()], date: maintenant)
+        let alerte = Alerte(niveau: .alerte, idHache: marqueurs.idHache, balayagesRefs: [UUID()], date: maintenant)
         func bloc(compteur: UInt64) throws -> Data {
             let evenement = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
                 alerte: alerte, compteur: compteur, horodatage: maintenant, signataire: signataire
