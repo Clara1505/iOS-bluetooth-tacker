@@ -236,13 +236,10 @@ struct CryptoCasLimitesTests {
         #expect(throws: ErreurAppairageCrypto.self) { _ = try service.traiterDemandeAppairageIPhone(attaque) }
         #expect(!service.estAppaire)
 
-        // Le vrai iPhone envoie ensuite sa demande valide.
-        // Comportement attendu en sécurité : elle est acceptée (le QR affiché reste utilisable).
-        // Marqué « problème connu » : le test échoue aujourd'hui (rapport RT4-F2, `echouerEnSecurite` efface la clé du Mac).
+        // Le vrai iPhone envoie ensuite sa demande valide : elle est acceptée, le QR affiché est resté utilisable (RT4-F2 corrigé).
         let valide = try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: charge)
-        withKnownIssue("Une demande invalide met l'appairage en état « rejeté » et efface la clé du Mac (RT4-F2)") {
-            _ = try service.traiterDemandeAppairageIPhone(valide)
-        }
+        _ = try service.traiterDemandeAppairageIPhone(valide)
+        if case .attenteConfirmationEmpreinte = service.etat {} else { Issue.record("L'appairage aurait dû passer en attente de confirmation") }
     }
 
     @Test("Contre S1 : une demande d'appairage non appairée n'ouvre jamais de canal chiffré")
@@ -255,6 +252,80 @@ struct CryptoCasLimitesTests {
         #expect(throws: ErreurCanalChiffreCrypto.canalNonOuvert) {
             _ = try canal.chiffrerMessageVersIPhone(Data([1]))
         }
+    }
+
+    @Test("Contre D2/E2 (RT4-F2) : 100 demandes invalides de natures différentes ne détruisent pas le QR ; la demande valide passe ensuite")
+    func rafaleDeDemandesInvalidesNeDetruitPasLeQR() throws {
+        let service = ServiceAppairageCrypto()
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let cleIPhone = P256.Signing.PrivateKey()
+        let cleBrute = cleIPhone.publicKey.rawRepresentation
+        let attaques: [DemandeAppairageIPhone] = [
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: cleBrute, nonceAppairage: Data(repeating: 9, count: 16), signaturePreuveIPhone: Data(repeating: 1, count: 64)),   // mauvais nonce
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: cleBrute, nonceAppairage: Data(repeating: 9, count: 3), signaturePreuveIPhone: Data(repeating: 1, count: 64)),    // nonce de mauvaise taille
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: Data(repeating: 0, count: 10), nonceAppairage: charge.nonceAppairage, signaturePreuveIPhone: Data(repeating: 1, count: 64)), // clé de mauvaise taille
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: Data(repeating: 0, count: 64), nonceAppairage: charge.nonceAppairage, signaturePreuveIPhone: Data(repeating: 1, count: 64)), // point hors courbe
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: cleBrute, nonceAppairage: charge.nonceAppairage, signaturePreuveIPhone: Data(repeating: 1, count: 7)),            // signature mal formée
+            DemandeAppairageIPhone(clePubliqueIPhoneBrute: cleBrute, nonceAppairage: charge.nonceAppairage, signaturePreuveIPhone: Data(repeating: 1, count: 64))            // signature fausse
+        ]
+        for i in 0..<100 {
+            #expect(throws: ErreurAppairageCrypto.self) { _ = try service.traiterDemandeAppairageIPhone(attaques[i % attaques.count]) }
+        }
+        if case .qrCodeAffiche = service.etat {} else { Issue.record("Le QR devrait toujours être affiché") }
+        #expect(!service.estAppaire)
+        _ = try service.traiterDemandeAppairageIPhone(try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: charge))
+    }
+
+    @Test("Contre S1 : un QR déjà utilisé ne peut pas servir deux fois (la demande valide est rejouée avant puis après confirmation)")
+    func qrDejaUtiliseNeServiraPasDeuxFois() throws {
+        let service = ServiceAppairageCrypto()
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let cleIPhone = P256.Signing.PrivateKey()
+        let valide = try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: charge)
+        _ = try service.traiterDemandeAppairageIPhone(valide)
+
+        // Rejeu pendant l'attente de confirmation : refusé, l'attente continue.
+        #expect(throws: ErreurAppairageCrypto.etatAppairageInvalide) { _ = try service.traiterDemandeAppairageIPhone(valide) }
+        if case .attenteConfirmationEmpreinte = service.etat {} else { Issue.record("L'attente de confirmation aurait dû continuer") }
+
+        // Rejeu par un autre iPhone avec le même nonce, après confirmation : refusé, l'appairage reste celui du premier.
+        try service.confirmerEmpreinteParUtilisateur()
+        let autre = P256.Signing.PrivateKey()
+        #expect(throws: ErreurAppairageCrypto.etatAppairageInvalide) {
+            _ = try service.traiterDemandeAppairageIPhone(try Self.creerDemande(clePriveeIPhone: autre, charge: charge))
+        }
+        #expect(service.estAppaire)
+        #expect(service.clePubliqueIPhoneAppaire?.rawRepresentation == cleIPhone.publicKey.rawRepresentation)
+    }
+
+    @Test("Contre S1/D2 (RT4-F2) : le QR expire à date fixe (600 s) : accepté à 600 s pile, refusé après ; des demandes invalides ne changent pas l'échéance")
+    func qrExpireADateFixe() throws {
+        final class Horloge { var maintenant = Date(timeIntervalSince1970: 1_800_000_000) }
+        let horloge = Horloge()
+        let cleIPhone = P256.Signing.PrivateKey()
+
+        // À 600 s pile : accepté, même après des demandes invalides.
+        let serviceA = ServiceAppairageCrypto(horloge: { horloge.maintenant }, dureeValiditeQRSecondes: 600)
+        let (chargeA, _) = try serviceA.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let invalide = DemandeAppairageIPhone(
+            clePubliqueIPhoneBrute: cleIPhone.publicKey.rawRepresentation,
+            nonceAppairage: chargeA.nonceAppairage,
+            signaturePreuveIPhone: Data(repeating: 1, count: 64)
+        )
+        for _ in 0..<20 { #expect(throws: ErreurAppairageCrypto.self) { _ = try serviceA.traiterDemandeAppairageIPhone(invalide) } }
+        horloge.maintenant = horloge.maintenant.addingTimeInterval(600)
+        _ = try serviceA.traiterDemandeAppairageIPhone(try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: chargeA))
+
+        // À 600,001 s : refusé, QR expiré, état « rejeté ».
+        horloge.maintenant = Date(timeIntervalSince1970: 1_800_000_000)
+        let serviceB = ServiceAppairageCrypto(horloge: { horloge.maintenant }, dureeValiditeQRSecondes: 600)
+        let (chargeB, _) = try serviceB.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        horloge.maintenant = horloge.maintenant.addingTimeInterval(600.001)
+        #expect(throws: ErreurAppairageCrypto.qrCodeExpire) {
+            _ = try serviceB.traiterDemandeAppairageIPhone(try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: chargeB))
+        }
+        if case .rejete = serviceB.etat {} else { Issue.record("Le QR expiré devrait mettre l'appairage en état .rejete") }
+        #expect(!serviceB.estAppaire)
     }
 
     // MARK: - 2. Canal chiffré (MAC-3) : tailles, nonces, sessions (I1, T1, T2)
@@ -274,21 +345,21 @@ struct CryptoCasLimitesTests {
         #expect(chiffresVus.count == 1_000)
     }
 
-    @Test("Contre D3 : tailles limites du texte clair (vide refusé, 65 508 aller-retour OK, 65 537 refusé)")
+    @Test("Contre D3 : tailles limites du texte clair (vide refusé, 65 507 aller-retour OK, 65 508 refusé)")
     func tailleTexteClairLimites() throws {
         let cle = SymmetricKey(size: .bits256)
         let aad = ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
         #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(0)) {
             _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(), cle: cle, donneesAssociees: aad)
         }
-        // 65 508 octets clairs (= 65 536 - 28 octets de nonce et de tag) donnent un bloc de 65 536 octets : c'est le plus
-        // grand message que la réception accepte. Il doit faire l'aller-retour.
-        let clair = Data(repeating: 1, count: 65_508)
+        // 65 507 octets clairs (= 65 535 - 28 octets de nonce et de tag) donnent un bloc de 65 535 octets : c'est le plus
+        // grand message émis (PROTOCOLE.md §7), il tient dans une trame et la réception l'accepte.
+        let clair = Data(repeating: 1, count: 65_507)
         let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: clair, cle: cle, donneesAssociees: aad)
-        #expect(bloc.count == 65_536)
+        #expect(bloc.count == 65_535)
         #expect(try ServiceCanalChiffreCrypto.dechiffrerAESGCM(donneesCombinees: bloc, cle: cle, donneesAssociees: aad) == clair)
-        #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(65_537)) {
-            _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_537), cle: cle, donneesAssociees: aad)
+        #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(65_508)) {
+            _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_508), cle: cle, donneesAssociees: aad)
         }
     }
 
@@ -296,14 +367,17 @@ struct CryptoCasLimitesTests {
     func plafondEmissionEtReceptionCoherents() throws {
         let cle = SymmetricKey(size: .bits256)
         let aad = ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
-        // `chiffrerAESGCM` accepte jusqu'à 65 536 octets clairs, soit un bloc de 65 564 octets,
-        // mais `dechiffrerAESGCM` refuse tout bloc de plus de 65 536 octets : un message accepté à l'émission est refusé à la réception.
-        let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_536), cle: cle, donneesAssociees: aad)
-        #expect(bloc.count == 65_564)
-        // Comportement attendu : le bloc est reçu. Marqué « problème connu » : il échoue aujourd'hui (revue d'Aida, PR #95).
-        // Correction possible : plafonner le texte clair à 65 536 - 28 octets à l'émission.
-        withKnownIssue("Un bloc produit par chiffrerAESGCM pour 65 536 octets clairs est refusé par dechiffrerAESGCM") {
-            _ = try ServiceCanalChiffreCrypto.dechiffrerAESGCM(donneesCombinees: bloc, cle: cle, donneesAssociees: aad)
+        // Tout message accepté à l'émission doit être accepté à la réception. Avant la correction, `chiffrerAESGCM` acceptait
+        // 65 536 octets clairs (bloc de 65 564 octets) alors que `dechiffrerAESGCM` refusait plus de 65 536 octets.
+        // On vérifie le plafond d'émission et que chaque taille acceptée fait l'aller-retour.
+        #expect(throws: ErreurCanalChiffreCrypto.tailleMessageClairInvalide(65_536)) {
+            _ = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: Data(repeating: 1, count: 65_536), cle: cle, donneesAssociees: aad)
+        }
+        for taille in [1, 2, 1_000, 65_506, 65_507] {
+            let clair = Data(repeating: 7, count: taille)
+            let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(donneesClaires: clair, cle: cle, donneesAssociees: aad)
+            #expect(bloc.count <= 65_535, "Le bloc doit tenir dans le corps d'une trame (PROTOCOLE.md §3.2)")
+            #expect(try ServiceCanalChiffreCrypto.dechiffrerAESGCM(donneesCombinees: bloc, cle: cle, donneesAssociees: aad) == clair)
         }
     }
 
@@ -487,11 +561,103 @@ struct CryptoCasLimitesTests {
         )
         #expect(throws: (any Error).self) { _ = try session.canal.etablirCanalDepuisMessageIPhone(attaque) }
 
-        // Comportement attendu en sécurité : la session légitime survit.
-        // Marqué « problème connu » : ce test échoue aujourd'hui (voir docs/securite/redteam/ et la PR QA-3).
-        withKnownIssue("Un échange ECDH invalide détruit les clés de la session ouverte (verrouillerEnSecurite)") {
-            #expect(session.canal.estOuvert)
+        // RT4-F1 corrigé : la session légitime survit et ses clés fonctionnent toujours.
+        #expect(session.canal.estOuvert)
+        let bloc = try ServiceCanalChiffreCrypto.chiffrerAESGCM(
+            donneesClaires: Data([1, 2, 3]),
+            cle: session.cles.cleIPhoneVersMac,
+            donneesAssociees: ServiceCanalChiffreCrypto.aadDirectionIPhoneVersMac
+        )
+        #expect(try session.canal.dechiffrerMessageDepuisIPhone(bloc) == Data([1, 2, 3]))
+    }
+
+    @Test("Contre D2/E2 : 100 échanges ECDH invalides de natures différentes ne détruisent jamais la session ouverte")
+    func rafaleDEchangesInvalidesNeCoupePasLaSession() throws {
+        let (service, clePriveeIPhone, _) = try appairer()
+        let session = try ouvrirCanal(service: service, clePriveeIPhone: clePriveeIPhone)
+        let cleBonne = P256.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        let attaques: [MessageEchangeECDHIPhone] = [
+            MessageEchangeECDHIPhone(clePubliqueEphemeralIPhoneBrute: cleBonne, signatureIdentiteIPhone: Data(repeating: 1, count: 64)),
+            MessageEchangeECDHIPhone(clePubliqueEphemeralIPhoneBrute: cleBonne, signatureIdentiteIPhone: Data(repeating: 1, count: 10)),
+            MessageEchangeECDHIPhone(clePubliqueEphemeralIPhoneBrute: Data(repeating: 0, count: 63), signatureIdentiteIPhone: Data(repeating: 1, count: 64)),
+            MessageEchangeECDHIPhone(clePubliqueEphemeralIPhoneBrute: Data(repeating: 0, count: 64), signatureIdentiteIPhone: Data(repeating: 1, count: 64)),
+            // Signature d'une autre identité : valide en format, fausse pour cet iPhone.
+            MessageEchangeECDHIPhone(
+                clePubliqueEphemeralIPhoneBrute: cleBonne,
+                signatureIdentiteIPhone: try P256.Signing.PrivateKey().signature(for: Data("x".utf8)).rawRepresentation
+            )
+        ]
+        for i in 0..<100 {
+            #expect(throws: (any Error).self) { _ = try session.canal.etablirCanalDepuisMessageIPhone(attaques[i % attaques.count]) }
         }
+        #expect(session.canal.estOuvert)
+        if case .ouvert = session.canal.etat {} else { Issue.record("L'état du canal devrait être resté .ouvert") }
+    }
+
+    @MainActor
+    @Test("Contre T2 (RT4-F1, point 2) : un échange invalide ne remet pas l'anti-rejeu à zéro ; un échange valide le remet à zéro")
+    func echangeInvalideNeRemetPasLAntiRejeuAZero() throws {
+        let (service, clePriveeIPhone, _) = try appairer()
+        let canal = ServiceCanalChiffreCrypto(serviceAppairage: service)
+        let viewModel = CentraleMacViewModel(
+            serviceReception: FauxServiceReceptionAlertes(),
+            serviceAppairage: service,
+            serviceCanalChiffre: canal
+        )
+        let session = try ouvrirCanal(service: service, clePriveeIPhone: clePriveeIPhone, canal: canal)
+        let signataire = SignataireMemoireP256(clePrivee: clePriveeIPhone)
+        let t0 = Self.instantFixe
+
+        let trame1 = try ServiceEvenementsSignesCrypto.encoderEtChiffrerEvenementCoteIPhone(
+            evenement: try evenement(1, signataire: signataire),
+            cleSessionIPhoneVersMac: session.cles.cleIPhoneVersMac
+        )
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(trame1, dateReferenceMac: t0))
+        #expect(viewModel.dernierCompteurAntiRejeu == 1)
+
+        // Échange invalide par le ViewModel : refusé, session intacte, compteur anti-rejeu inchangé.
+        let attaque = MessageEchangeECDHIPhone(
+            clePubliqueEphemeralIPhoneBrute: P256.KeyAgreement.PrivateKey().publicKey.rawRepresentation,
+            signatureIdentiteIPhone: Data(repeating: 0x01, count: 64)
+        )
+        #expect(viewModel.ouvrirCanalChiffre(attaque) == nil)
+        #expect(canal.estOuvert)
+        #expect(viewModel.dernierCompteurAntiRejeu == 1)
+
+        // Le rejeu de l'ancien événement reste refusé (avant la correction, le compteur était remis à zéro et il passait).
+        #expect(!viewModel.recevoirEvenementSigneEtChiffre(trame1, dateReferenceMac: t0.addingTimeInterval(2)))
+
+        // L'événement suivant de la même session est accepté.
+        let trame2 = try ServiceEvenementsSignesCrypto.encoderEtChiffrerEvenementCoteIPhone(
+            evenement: try evenement(2, signataire: signataire),
+            cleSessionIPhoneVersMac: session.cles.cleIPhoneVersMac
+        )
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(trame2, dateReferenceMac: t0.addingTimeInterval(3)))
+
+        // Un échange VALIDE ouvre une nouvelle session : le compteur repart à zéro, l'événement n° 1 de la nouvelle session passe.
+        let cleEph = P256.KeyAgreement.PrivateKey()
+        guard let cleMac = service.clePubliqueIdentiteMac else { throw ErreurCanalChiffreCrypto.pairNonAppaire }
+        let signature = try clePriveeIPhone.signature(for: ServiceCanalChiffreCrypto.construireDonneesSignatureECDHIPhone(
+            clePubliqueEphemeralIPhoneBrute: cleEph.publicKey.rawRepresentation,
+            clePubliqueIdentiteMacBrute: cleMac.rawRepresentation
+        ))
+        let valide = MessageEchangeECDHIPhone(
+            clePubliqueEphemeralIPhoneBrute: cleEph.publicKey.rawRepresentation,
+            signatureIdentiteIPhone: signature.rawRepresentation
+        )
+        let reponse = try #require(viewModel.ouvrirCanalChiffre(valide))
+        #expect(viewModel.dernierCompteurAntiRejeu == 0)
+        let nouvellesCles = try ServiceCanalChiffreCrypto.finaliserCanalCoteIPhone(
+            reponseMac: reponse,
+            clePriveeEphemeralIPhone: cleEph,
+            clePubliqueIdentiteMac: cleMac,
+            clePubliqueIdentiteIPhoneBrute: clePriveeIPhone.publicKey.rawRepresentation
+        )
+        let trameNouvelle = try ServiceEvenementsSignesCrypto.encoderEtChiffrerEvenementCoteIPhone(
+            evenement: try evenement(1, signataire: signataire),
+            cleSessionIPhoneVersMac: nouvellesCles.cleIPhoneVersMac
+        )
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(trameNouvelle, dateReferenceMac: t0.addingTimeInterval(4)))
     }
 
     // MARK: - 3. Événements signés (MAC-4) : valeurs extrêmes et anti-rejeu (T1, T2, D3)

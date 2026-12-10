@@ -52,6 +52,8 @@ public enum ErreurAppairageCrypto: Error, Equatable, Sendable {
     case empreinteMacNonConcordante
     /// Le nonce retourné dans le message réseau ne correspond pas au nonce du QR code actif (`S1`, `S4`).
     case nonceNonConcordant
+    /// Le QR code affiché a dépassé sa durée de validité fixe (RT4-F2) : il faut en générer un nouveau.
+    case qrCodeExpire
     /// La signature ECDSA P-256 de preuve de possession de la clé privée est invalide (`S1`, `S2`).
     case signaturePreuveInvalide
     /// L'opération demandée ne correspond pas à l'étape courante de la machine à états d'appairage (`E2`).
@@ -316,7 +318,32 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         return false
     }
 
-    public init() {}
+    /// Durée de validité d'un QR code affiché, en secondes (RT4-F2, `PROTOCOLE.md` §10).
+    /// **Valeur proposée, à valider par Aida** : 10 minutes laissent le temps de scanner et de comparer les codes courts.
+    public static let dureeValiditeQRParDefautSecondes: TimeInterval = 600
+
+    /// Horloge injectable (les tests la remplacent pour simuler l'expiration sans attendre).
+    private let horloge: () -> Date
+    /// Durée de validité d'un QR code, en secondes.
+    private let dureeValiditeQRSecondes: TimeInterval
+    /// Date à laquelle le QR actif expire (`nil` quand aucun QR n'est actif).
+    private var dateExpirationQR: Date?
+
+    /// Initialise le service avec l'horloge système et la durée de validité par défaut (600 s).
+    public init() {
+        self.horloge = Date.init
+        self.dureeValiditeQRSecondes = Self.dureeValiditeQRParDefautSecondes
+    }
+
+    /// Initialise le service avec une horloge et une durée de validité choisies (tests de l'expiration du QR).
+    ///
+    /// - Parameters:
+    ///   - horloge: Source de l'heure courante.
+    ///   - dureeValiditeQRSecondes: Durée de validité d'un QR code, en secondes.
+    public init(horloge: @escaping () -> Date, dureeValiditeQRSecondes: TimeInterval) {
+        self.horloge = horloge
+        self.dureeValiditeQRSecondes = dureeValiditeQRSecondes
+    }
 
     public func signerAvecIdentiteMac(_ donnees: Data) throws -> P256.Signing.ECDSASignature {
         guard estAppaire, let clePriveeMac = clePriveeIdentiteMac else {
@@ -361,6 +388,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         // 5. Enregistrement en RAM et passage à l'état `.qrCodeAffiche`.
         self.clePriveeIdentiteMac = nouvelleClePriveeMac
         self.chargeQRActive = chargeQR
+        self.dateExpirationQR = horloge().addingTimeInterval(dureeValiditeQRSecondes)
         self.etat = .qrCodeAffiche(chargeQR: chargeQR, donneesQR: donneesQR)
 
         return (chargeQR, donneesQR)
@@ -378,23 +406,32 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
             throw ErreurAppairageCrypto.etatAppairageInvalide
         }
 
+        // RT4-F2 : une demande invalide est seulement REFUSÉE, elle ne détruit ni le QR ni la clé du Mac. Sinon n'importe quel
+        // client qui connaît l'adresse et le port pourrait empêcher l'appairage avec une seule demande bidon. La protection
+        // contre les essais répétés repose sur la limitation de débit et la fermeture de la connexion (MAC-6, MAC-8), et sur
+        // l'expiration du QR à date fixe (étape 0) : surtout pas sur « invalider le QR après N échecs », qui recréerait le
+        // même déni de service. Le nonce d'un QR déjà utilisé reste inutilisable : la première demande valide change l'état.
+
+        // 0. Expiration à date fixe : un événement du temps, qu'un attaquant ne peut pas provoquer ni accélérer.
+        if let expiration = dateExpirationQR, horloge() > expiration {
+            echouerEnSecurite(raison: "Le QR code d'appairage a expiré.")
+            throw ErreurAppairageCrypto.qrCodeExpire
+        }
+
         // 1. Vérification du nonce (doit correspondre exactement aux 16 octets du QR code actif, contre S1 / S4).
         guard demande.nonceAppairage.count == ChargeUtileQRAppairage.tailleNonceAppairage,
               comparerEnTempsConstant(demande.nonceAppairage, chargeQR.nonceAppairage) else {
-            echouerEnSecurite(raison: "Nonce d'appairage invalide ou expiré.")
             throw ErreurAppairageCrypto.nonceNonConcordant
         }
 
         // 2. Reconstruction et validation de la clé publique P-256 de l'iPhone (64 octets bruts).
         guard demande.clePubliqueIPhoneBrute.count == DemandeAppairageIPhone.tailleClePubliqueP256Brute else {
-            echouerEnSecurite(raison: "Taille de clé publique iPhone invalide.")
             throw ErreurAppairageCrypto.clePubliqueP256Invalide
         }
         let clePubliqueIPhone: P256.Signing.PublicKey
         do {
             clePubliqueIPhone = try P256.Signing.PublicKey(rawRepresentation: demande.clePubliqueIPhoneBrute)
         } catch {
-            echouerEnSecurite(raison: "Clé publique P-256 iPhone malformée.")
             throw ErreurAppairageCrypto.clePubliqueP256Invalide
         }
 
@@ -403,7 +440,6 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         do {
             signatureIPhone = try P256.Signing.ECDSASignature(rawRepresentation: demande.signaturePreuveIPhone)
         } catch {
-            echouerEnSecurite(raison: "Format de signature ECDSA iPhone invalide.")
             throw ErreurAppairageCrypto.signaturePreuveInvalide
         }
 
@@ -414,7 +450,6 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         )
 
         guard clePubliqueIPhone.isValidSignature(signatureIPhone, for: donneesSigneesParIPhone) else {
-            echouerEnSecurite(raison: "La signature de preuve de l'iPhone est invalide.")
             throw ErreurAppairageCrypto.signaturePreuveInvalide
         }
 
@@ -469,6 +504,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         self.clePubliqueIPhoneAppaire = cleValidee
         self.clePubliqueIPhoneEnAttente = nil
         self.chargeQRActive = nil
+        self.dateExpirationQR = nil
         self.etat = .appaire(empreinteIPhoneHex: empreinteCourteHex)
     }
 
@@ -483,6 +519,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         chargeQRActive = nil
         clePubliqueIPhoneEnAttente = nil
         clePubliqueIPhoneAppaire = nil
+        dateExpirationQR = nil
         etat = .nonAppaire
     }
 
@@ -641,6 +678,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         chargeQRActive = nil
         clePubliqueIPhoneEnAttente = nil
         clePubliqueIPhoneAppaire = nil
+        dateExpirationQR = nil
         etat = .rejete(raison: raison)
     }
 

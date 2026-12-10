@@ -148,6 +148,10 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
     public static let tailleMinimaleBlocAESGCM = 29
     /// Taille maximale autorisée d'un message sur le canal (64 Ko, alignée sur `CadrageTrameTCP.tailleMaxMessage`, `ARCH-2`).
     public static let tailleMaximaleMessage = 65_536
+    /// Taille maximale du texte clair à l'émission : 65 507 octets (`PROTOCOLE.md` §7). Avec les 12 octets de nonce et les
+    /// 16 octets d'étiquette GCM, le bloc fait au plus 65 535 octets, donc il tient dans une trame et la réception l'accepte
+    /// (avant, 65 536 octets clairs donnaient un bloc de 65 564 octets refusé par `dechiffrerAESGCM`, voir QA-3).
+    public static let tailleMaximaleTexteClair = tailleMaximaleMessage - 29
     /// Données associées authentifiées (AAD) liant chaque bloc AES-GCM à sa direction pour bloquer toute réflexion inter-direction.
     public static let aadDirectionIPhoneVersMac = Data("antitracker-aad-i2m-v1".utf8)
     /// Données associées authentifiées (AAD) pour le sens `Mac → iPhone`.
@@ -184,10 +188,13 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
     public func etablirCanalDepuisMessageIPhone(
         _ messageIPhone: MessageEchangeECDHIPhone
     ) throws -> ReponseEchangeECDHMac {
-        // Toujours repartir d'un état propre avant d'ouvrir une nouvelle session.
-        purgerCanalEnMemoire()
+        // RT4-F1 : cette fonction ne touche PAS à la session en cours tant que le nouvel échange n'est pas entièrement
+        // vérifié. Un échange invalide (signature fausse, clé malformée...) est seulement refusé : sinon n'importe quel
+        // client du réseau local pourrait couper la session de l'iPhone légitime avec un message bidon (déni de service).
+        // Les clés de la session ne sont remplacées qu'à l'étape 7, une fois tout validé.
 
         // 1. Vérifier que l'appairage MAC-2 est bien actif et confirmé par l'utilisateur (contre E2).
+        // Sans appairage valide, aucune session ne doit exister : on verrouille tout (état incohérent, échec en sécurité).
         guard serviceAppairage.estAppaire,
               let cleIdentiteIPhone = serviceAppairage.clePubliqueIPhoneAppaire,
               let cleIdentiteMac = serviceAppairage.clePubliqueIdentiteMac else {
@@ -197,7 +204,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
 
         // 2. Valider la taille (64 octets) et reconstruire la clé publique ECDH P-256 éphémère de l'iPhone.
         guard messageIPhone.clePubliqueEphemeralIPhoneBrute.count == MessageEchangeECDHIPhone.tailleClePubliqueP256Brute else {
-            verrouillerEnSecurite(raison: "Taille de clé ECDH éphémère iPhone invalide.")
+            refuserEchangeSansDetruireLaSession(raison: "Taille de clé ECDH éphémère iPhone invalide.")
             throw ErreurCanalChiffreCrypto.clePubliqueEphemeralInvalide
         }
         let clePubliqueEphemeralIPhone: P256.KeyAgreement.PublicKey
@@ -206,7 +213,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
                 rawRepresentation: messageIPhone.clePubliqueEphemeralIPhoneBrute
             )
         } catch {
-            verrouillerEnSecurite(raison: "Clé publique ECDH P-256 iPhone malformée.")
+            refuserEchangeSansDetruireLaSession(raison: "Clé publique ECDH P-256 iPhone malformée.")
             throw ErreurCanalChiffreCrypto.clePubliqueEphemeralInvalide
         }
 
@@ -217,7 +224,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
                 rawRepresentation: messageIPhone.signatureIdentiteIPhone
             )
         } catch {
-            verrouillerEnSecurite(raison: "Format de signature ECDH iPhone invalide.")
+            refuserEchangeSansDetruireLaSession(raison: "Format de signature ECDH iPhone invalide.")
             throw ErreurCanalChiffreCrypto.signatureEphemeralInvalide
         }
 
@@ -227,7 +234,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
         )
 
         guard cleIdentiteIPhone.isValidSignature(signatureIPhone, for: donneesSigneesParIPhone) else {
-            verrouillerEnSecurite(raison: "Signature de la clé ECDH éphémère iPhone invalide.")
+            refuserEchangeSansDetruireLaSession(raison: "Signature de la clé ECDH éphémère iPhone invalide.")
             throw ErreurCanalChiffreCrypto.signatureEphemeralInvalide
         }
 
@@ -246,7 +253,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
         do {
             signatureMac = try serviceAppairage.signerAvecIdentiteMac(donneesASignerParMac)
         } catch {
-            verrouillerEnSecurite(raison: "Impossible de signer la clé ECDH éphémère du Mac.")
+            refuserEchangeSansDetruireLaSession(raison: "Impossible de signer la clé ECDH éphémère du Mac.")
             throw ErreurCanalChiffreCrypto.signatureEphemeralInvalide
         }
 
@@ -260,7 +267,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
                 clePubliqueEphemeralMacBrute: clePubliqueEphemeralMacBrute
             )
         } catch {
-            verrouillerEnSecurite(raison: "Échec de l'accord ECDH ou de la dérivation HKDF.")
+            refuserEchangeSansDetruireLaSession(raison: "Échec de l'accord ECDH ou de la dérivation HKDF.")
             throw ErreurCanalChiffreCrypto.accordECDHImpossible
         }
 
@@ -453,7 +460,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
     /// Chiffre un message avec `AES-256-GCM` en laissant CryptoKit générer un nonce aléatoire neuf (`CHOIX_CRYPTO.md` §3.2).
     ///
     /// - Parameters:
-    ///   - donneesClaires: Les octets à chiffrer (entre 1 et 65 536 octets).
+    ///   - donneesClaires: Les octets à chiffrer (entre 1 et 65 507 octets, voir `tailleMaximaleTexteClair`).
     ///   - cle: La clé symétrique directionnelle de 256 bits.
     ///   - donneesAssociees: Données associées authentifiées (AAD) liant le message à sa direction.
     /// - Returns: Le bloc combiné `nonce (12 o) || texte chiffré || tag GCM (16 o)`.
@@ -462,7 +469,7 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
         cle: SymmetricKey,
         donneesAssociees: Data
     ) throws -> Data {
-        guard !donneesClaires.isEmpty, donneesClaires.count <= tailleMaximaleMessage else {
+        guard !donneesClaires.isEmpty, donneesClaires.count <= tailleMaximaleTexteClair else {
             throw ErreurCanalChiffreCrypto.tailleMessageClairInvalide(donneesClaires.count)
         }
 
@@ -523,6 +530,18 @@ public final class ServiceCanalChiffreCrypto: ServiceCanalChiffreCryptoProtocol 
     }
 
     // MARK: - Aide interne de sécurité
+
+    /// Refuse un échange ECDH invalide sans détruire la session ouverte (RT4-F1, `PROTOCOLE.md` §10).
+    ///
+    /// - Si un canal est ouvert : rien ne change, la session légitime continue. L'appelant lève l'erreur.
+    /// - Si aucun canal n'est ouvert : l'état passe à `.verrouille(raison:)`, comme avant (aucune clé n'existe à protéger).
+    ///
+    /// Ce n'est pas un affaiblissement : un échange refusé n'ouvre rien, et le limiteur de débit de MAC-6 compte les
+    /// falsifications répétées (bloc temporaire de 5 s).
+    private func refuserEchangeSansDetruireLaSession(raison: String) {
+        guard !estOuvert else { return }
+        verrouillerEnSecurite(raison: raison)
+    }
 
     /// Efface les clés de session en RAM et verrouille le canal (principe : échouer en sécurité).
     private func verrouillerEnSecurite(raison: String) {

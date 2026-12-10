@@ -146,12 +146,13 @@ struct AppairageQRTests {
         #expect(throws: ErreurAppairageCrypto.signaturePreuveInvalide) {
             _ = try serviceMac.traiterDemandeAppairageIPhone(demandeUsurpee)
         }
-        // Échec en sécurité : le service passe en état `.rejete` et n'est pas appairé
+        // RT4-F2 : la demande est refusée et le Mac n'est pas appairé, mais le QR reste utilisable (sinon une seule
+        // demande bidon suffirait à empêcher l'appairage). L'état reste « QR affiché ».
         #expect(!serviceMac.estAppaire)
-        if case .rejete = serviceMac.etat {
+        if case .qrCodeAffiche = serviceMac.etat {
             // Comportement attendu
         } else {
-            Issue.record("Le service devrait avoir basculé en état .rejete après une signature invalide")
+            Issue.record("Le service devrait être resté en état .qrCodeAffiche après une signature invalide (RT4-F2)")
         }
     }
 
