@@ -651,3 +651,7 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-10 10:12
 - **Auteur** : Clara
 - **Prompt** : Avant de continuer, 2 des 3 PR on ete fusionnées, mais il y a un commentaire sur la derniere, il faut regler les problemes
+---
+- **Date et heure** : 2026-12-10 10:14
+- **Auteur** : Clara
+- **Prompt** : tous les tests sur iPhone ont été effectuer sur l'iPhone 7

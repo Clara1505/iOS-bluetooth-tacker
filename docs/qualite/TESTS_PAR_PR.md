@@ -176,9 +176,9 @@ Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements
 |---|---|---|
 | QA3-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` : `CryptoCasLimitesTests` (PR #95, fusionnée) passe, avec des problèmes connus RT4-F1, RT4-F2, RT4-F3 et plafonds (`withKnownIssue`). Lancement de Clara non consigné |
 | RT4-1 | OK (lancé par Claude) | `AttaquesReseauTests` (PR #99, fusionnée) : vrai client TCP sur la boucle locale contre le vrai serveur de la centrale. `swift test` dans `CentraleMac/` : 74 tests passent avec 5 problèmes connus (RT4-F1, F2, F3, plafonds, F4). Lancement de Clara non consigné. Faille F4 reproduite sur la boucle locale seulement (voir `RT-4-F4-accaparement-de-la-connexion.md`) |
-| QA2-1 à QA2-18 | OK (retour de Clara) | `CasLimitesQA2Tests` lancée via Xcode : « tous les tests passent ». Destination non précisée dans le retour (iPhone 7 attendu) : à confirmer |
+| QA2-1 à QA2-18 | OK sur iPhone 7 (retour de Clara) | `CasLimitesQA2Tests` lancée via Xcode sur l'**iPhone 7 (iOS 15.8.7)** : « tous les tests passent ». Destination confirmée par Clara le 10/12/2026 (tous les tests sur iPhone ont été faits sur l'iPhone 7, pas sur simulateur) |
 | QA2-19 à QA2-21 | À faire | Doublons refusés, liste plafonnée à 100, nom validé à la suppression : tests `withKnownIssue`, ajoutés après le retour de Clara. Résultat attendu (hypothèse) : réussite avec « problème connu » |
-| QA2-22 | À faire | Si les trois tests « Noms annoncés » échouent sur l'iPhone 7, c'est une faille T5 : `nettoyerNom` dépend de `CharacterSet.controlCharacters` |
+| QA2-22 | OK sur iPhone 7 (retour de Clara) | Les 3 tests « Noms annoncés » (`nettoyerNom`, qui dépend de `CharacterSet.controlCharacters`) font partie des 18 premiers : ils passent sur l'iPhone 7 en iOS 15.8.7. Aucune faille T5 constatée. Non vérifié sur une autre version d'iOS |
 
 **PR #97 (QA-2)** : ouverte, en attente de relecture (Aida, un autre membre). Les trois corrections décidées par Clara (doublons, plafond de 100, validation du nom) ne sont pas codées : PR à part avec Rachel et Eva.
 
