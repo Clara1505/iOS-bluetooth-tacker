@@ -854,3 +854,71 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Auteur** : Clara
 - **Prompt** : oui, prépare la fiche de tests et le journal
 ---
+- **Date et heure** : 2026-12-11 14:43
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte des deux PR
+---
+- **Date et heure** : 2026-12-11 14:44
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre les deux PR
+---
+- **Date et heure** : 2026-12-11 14:51
+- **Auteur** : Clara
+- **Prompt** : Avant de faire un point sur la suite, c'est normal que git m'annonce une branche qui n'a pas de PR ? c 'est cette branche docs/QA-fiche-tests-mac-8, le temps que tu regles ca, je m'occupe de tester
+---
+- **Date et heure** : 2026-12-11 14:55
+- **Auteur** : Clara
+- **Prompt** : Si elle n'est pas utile et que son contenu est deja ailleur, oui supprime la. j'ai un soucis avec les tests que je dois effectuer [sortie du terminal collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:16
+- **Auteur** : Clara
+- **Prompt** : oui, fais la correction en local, le teste a été fait, tout semble fonctionner
+---
+- **Date et heure** : 2026-12-11 17:21
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 17:35
+- **Auteur** : Clara
+- **Prompt** : 1 oui, 2 je n'est pas l'impression et 3 j'ai pas l'impression, dit moi ou je peux trouver je fichier que j'aille verifier
+---
+- **Date et heure** : 2026-12-11 17:37
+- **Auteur** : Clara
+- **Prompt** : [sorties des deux terminaux collées, omises du journal] voila les deux terminaux, si tu peux lire les captures d'écran je peux aussi te faire une capture de la centrale
+---
+- **Date et heure** : 2026-12-11 17:39
+- **Auteur** : Clara
+- **Prompt** : j'ai recommencé et j'ai une erreur [sortie du terminal collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:42
+- **Auteur** : Clara
+- **Prompt** : [même sortie de terminal collée une seconde fois, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:44
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 17:47
+- **Auteur** : Clara
+- **Prompt** : ca fonctionne !!!!! [sortie du simulateur collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:52
+- **Auteur** : Clara
+- **Prompt** : [sortie du terminal de la centrale collée, omise du journal] pour le 2 je comprend as bien, et 3, j'ai le resultat attendu
+---
+- **Date et heure** : 2026-12-11 17:54
+- **Auteur** : Clara
+- **Prompt** : [sortie du simulateur collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:57
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche, mais le code court est le même sur la centrale, et sur l'appareil
+---
+- **Date et heure** : 2026-12-11 17:58
+- **Auteur** : Clara
+- **Prompt** : oui, fais le point sur la démo, mais il n'y a plus de dev a faire ?
+---
+- **Date et heure** : 2026-12-11 17:59
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
+---
