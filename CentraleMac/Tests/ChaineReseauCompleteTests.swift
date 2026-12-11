@@ -215,6 +215,32 @@ struct ChaineReseauCompleteTests {
         #expect(!fauxAvecReseau.accepterSeulementLeBouclage, "Avec une adresse réseau, les connexions du réseau local sont acceptées")
     }
 
+    @Test("Revue d'Aida (PR D) : 20 blocs falsifiés par un intrus en moins d'1 s ne font pas refuser le bloc valide de l'iPhone authentifié")
+    func rafaleFalsifieeNeConsommePasLeDebitDeLIPhone() async throws {
+        let (service, viewModel, port) = try await demarrerCentrale()
+        defer { service.arreterEcoute() }
+        let session = try await appairerEtOuvrirLeCanal(viewModel: viewModel, port: port)
+        defer { session.client.couper() }
+
+        // L'intrus se reconnecte en boucle (une connexion par bloc bidon) : 20 blocs en moins d'1 s, sans attendre.
+        var intrus: [ClientAttaquant] = []
+        let debut = Date()
+        for _ in 0..<20 {
+            let c = ClientAttaquant(port: port)
+            intrus.append(c)
+            c.envoyer(try CadrageTrameTCP.encapsuler(type: .blocChiffre, corps: Data(repeating: 0xAA, count: 64)))
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        #expect(Date().timeIntervalSince(debut) < 1.5, "La rafale doit tenir dans environ une seconde")
+
+        // Pendant la rafale, l'iPhone authentifié envoie un bloc valide : il doit être accepté, connexion ouverte.
+        session.client.envoyer(try trameAlerte(session: session, compteur: 1))
+        #expect(try await attendre { viewModel.alertesRecues.count == 1 })
+        #expect(!session.client.ferme)
+        #expect(viewModel.nombreTramesRejetees >= 1, "Des blocs falsifiés ont bien été rejetés")
+        intrus.forEach { $0.couper() }
+    }
+
     @Test("Trame dont le corps JSON est malformé, pour chaque type : refusée, aucun état modifié, aucun plantage")
     func corpsJSONMalformeRefuse() throws {
         let viewModel = CentraleMacViewModel(

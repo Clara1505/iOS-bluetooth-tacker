@@ -113,7 +113,10 @@ public final class CentraleMacViewModel {
         serviceCanalChiffre: ServiceCanalChiffreCryptoProtocol? = nil,
         serviceEvenementsSignes: ServiceEvenementsSignesCryptoProtocol? = nil,
         serviceHistoriqueChiffre: ServiceHistoriqueChiffreCryptoProtocol = ServiceHistoriqueChiffreCrypto(),
-        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit(),
+        // PROTOCOLE.md §9 (revue d'Aida, PR D) : pas de fenêtre de débit globale dans le vue-modèle. Un intrus qui se
+        // reconnecte en boucle consommerait la fenêtre commune et ferait refuser le bloc légitime de l'iPhone. Le débit est
+        // limité PAR CONNEXION par le service réseau (#105). Le limiteur ne garde ici que les contrôles d'état et de taille.
+        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit(nombreMaxMessagesParFenetre: Int.max),
         fournisseurAdresseHote: @escaping () -> String? = { AdresseReseauLocale.adresseIPv4Principale() }
     ) {
         self.fournisseurAdresseHote = fournisseurAdresseHote
