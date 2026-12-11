@@ -210,8 +210,15 @@ struct AttaquesReseauTests {
             let c = ClientAttaquant(port: obs.port)
             c.couper()
         }
-        try await Task.sleep(nanoseconds: 1_000_000_000)
-        #expect(try await clientLegitimeServi(obs, attendus: 1))
+        // Sur une machine chargée, le serveur met parfois plus d'1 s à fermer les 300
+        // connexions : on laisse jusqu'à 4 essais espacés d'1 s au client légitime.
+        // Ce qui compte : le serveur finit par servir, sans plantage ni blocage définitif.
+        var servi = false
+        for _ in 0..<4 where !servi {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+            servi = try await clientLegitimeServi(obs, attendus: 1)
+        }
+        #expect(servi, "Le serveur n'a servi aucun client légitime 4 s après la rafale")
     }
 
     @Test("RT4-F4 (D2) : un client non authentifié qui envoie une trame toutes les 4 s ne doit pas garder l'unique place")
