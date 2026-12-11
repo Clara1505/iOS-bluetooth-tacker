@@ -86,7 +86,7 @@ struct EvenementsSignesTests {
         #expect(verificateurMac.nombreNoncesVus == 1)
 
         // Événement n°2 (compteur = 2)
-        let alerte2 = creerAlerteFictive(niveau: .critique, octetIdHache: 0x22, date: maintenant)
+        let alerte2 = creerAlerteFictive(niveau: .alerte, octetIdHache: 0x22, date: maintenant)
         let evenement2 = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
             alerte: alerte2,
             compteur: 2,
@@ -241,7 +241,7 @@ struct EvenementsSignesTests {
         #expect(verificateurMac.dernierCompteurAccepte == 0)
 
         let evenementLegitime = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
-            alerte: creerAlerteFictive(niveau: .critique, date: maintenant),
+            alerte: creerAlerteFictive(niveau: .alerte, date: maintenant),
             compteur: 1,
             horodatage: maintenant,
             signataire: signataireLegitime
@@ -253,13 +253,44 @@ struct EvenementsSignesTests {
         #expect(verificateurMac.dernierCompteurAccepte == 1)
     }
 
-    @Test("Contre T1 : Toute modification du niveau de l'alerte (ex. critique -> info) invalide la signature ECDSA")
+    @Test("Contre E2 (PROTOCOLE §8) : un événement `critique`, même bien signé, est refusé sans toucher à l'anti-rejeu ; `info` et `alerte` passent")
+    func niveauCritiqueRefuseDepuisIPhone() throws {
+        let (_, verificateurMac, signataireIPhone, _) = try preparerAppairageEtVerificateur()
+        let maintenant = Date()
+
+        let evenementCritique = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
+            alerte: creerAlerteFictive(niveau: .critique, date: maintenant),
+            compteur: 1,
+            horodatage: maintenant,
+            signataire: signataireIPhone
+        )
+        #expect(throws: ErreurEvenementSigneCrypto.niveauCritiqueRefuse) {
+            _ = try verificateurMac.verifierEtAccepterEvenement(evenementCritique, dateReferenceMac: maintenant)
+        }
+        // Aucun effet de bord : ni compteur ni nonce enregistrés, le même compteur reste utilisable.
+        #expect(verificateurMac.dernierCompteurAccepte == 0)
+        #expect(verificateurMac.nombreNoncesVus == 0)
+
+        for (compteur, niveau) in [(UInt64(1), NiveauAlerte.info), (2, .alerte)] {
+            let evenement = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
+                alerte: creerAlerteFictive(niveau: niveau, date: maintenant),
+                compteur: compteur,
+                horodatage: maintenant,
+                signataire: signataireIPhone
+            )
+            let alerte = try verificateurMac.verifierEtAccepterEvenement(evenement, dateReferenceMac: maintenant)
+            #expect(alerte.niveau == niveau)
+        }
+        #expect(verificateurMac.dernierCompteurAccepte == 2)
+    }
+
+    @Test("Contre T1 : Toute modification du niveau de l'alerte (ex. alerte -> info) invalide la signature ECDSA")
     func rejetModificationNiveauAlerteApresSignature() throws {
         let (_, verificateurMac, signataireIPhone, _) = try preparerAppairageEtVerificateur()
         let maintenant = Date()
 
-        // L'iPhone signe une alerte de niveau `.critique`
-        let alerteCritique = creerAlerteFictive(niveau: .critique, date: maintenant)
+        // L'iPhone signe une alerte de niveau `.alerte` (`.critique` est réservé à la centrale, PROTOCOLE §8)
+        let alerteCritique = creerAlerteFictive(niveau: .alerte, date: maintenant)
         let evenementSigne = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
             alerte: alerteCritique,
             compteur: 1,
@@ -267,7 +298,7 @@ struct EvenementsSignesTests {
             signataire: signataireIPhone
         )
 
-        // Un attaquant remplace le niveau `.critique` par `.info` en conservant le même ID et la même signature
+        // Un attaquant remplace le niveau `.alerte` par `.info` en conservant le même ID et la même signature
         let alerteAdoucie = Alerte(
             id: alerteCritique.id,
             niveau: .info,
@@ -337,7 +368,7 @@ struct EvenementsSignesTests {
         // 2. Signature d'un événement (MAC-4) puis chiffrement en AES-256-GCM (MAC-3)
         // Date fixe à fraction de seconde contrôlée (1_800_000_000 s Unix + fraction), pour un test reproductible.
         let maintenant = Date(timeIntervalSince1970: 1_800_000_000 + fractionDeSeconde)
-        let alerte = creerAlerteFictive(niveau: .critique, octetIdHache: 0xEF, date: maintenant)
+        let alerte = creerAlerteFictive(niveau: .alerte, octetIdHache: 0xEF, date: maintenant)
         let evenementSigne = try ServiceEvenementsSignesCrypto.creerEvenementSigne(
             alerte: alerte,
             compteur: 1,

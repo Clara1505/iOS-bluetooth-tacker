@@ -23,6 +23,9 @@ public enum ErreurEvenementSigneCrypto: Error, Equatable, Sendable {
     case formatJSONInvalide
     /// L'`Alerte` embarquée ne respecte pas les contraintes de `validerFormat()` (`idHache` != 32 o, `balayagesRefs` vide).
     case alerteInvalide(ErreurValidationAlerte)
+    /// Le niveau `critique` est réservé à la centrale : un événement reçu de l'iPhone ne peut être que `info` ou `alerte`
+    /// (`PROTOCOLE.md` §8). Refusé comme une alerte invalide, sans compter comme falsification (`E2`, `T1`).
+    case niveauCritiqueRefuse
     /// Le nonce de l'événement ne mesure pas exactement 16 octets (`T2`, `D3`).
     case tailleNonceInvalide(Int)
     /// La signature ECDSA P-256 est absente, malformée ou ne correspond pas à la clé publique appairée de l'iPhone (`S2`, `R1`, `T1`).
@@ -274,6 +277,12 @@ public final class ServiceEvenementsSignesCrypto: ServiceEvenementsSignesCryptoP
             throw ErreurEvenementSigneCrypto.alerteInvalide(erreurValidation)
         } catch {
             throw ErreurEvenementSigneCrypto.formatJSONInvalide
+        }
+
+        // 2 bis. Le niveau `critique` est réservé à la centrale : l'iPhone n'envoie que `info` et `alerte` (PROTOCOLE §8).
+        //        Refusé avant la signature, sans modifier le compteur ni les nonces (contre E2).
+        guard evenement.alerte.niveau != .critique else {
+            throw ErreurEvenementSigneCrypto.niveauCritiqueRefuse
         }
 
         // 3. Valider la taille exacte du nonce (16 octets).

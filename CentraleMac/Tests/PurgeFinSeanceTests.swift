@@ -93,7 +93,7 @@ struct PurgeFinSeanceTests {
         // 4. Réception d'un événement signé et chiffré (MAC-4)
         let maintenant = Date()
         let alerte = Alerte(
-            niveau: .critique,
+            niveau: .alerte,
             idHache: Data(repeating: 0x99, count: Alerte.tailleAttendueIdHache),
             balayagesRefs: [UUID()],
             date: maintenant
