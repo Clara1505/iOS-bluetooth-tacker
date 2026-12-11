@@ -69,11 +69,17 @@ final class ClientAttaquant: @unchecked Sendable {
     private let verrou = NSLock()
     private var _ferme = false
     private var _pret = false
+    private var _recu = Data()
 
-    init(port: UInt16) {
+    /// Octets reçus du serveur depuis la connexion (réponses `0x02` / `0x04`).
+    var recu: Data { verrou.lock(); defer { verrou.unlock() }; return _recu }
+    /// Retire les `n` premiers octets déjà exploités du tampon de réception.
+    func consommer(_ n: Int) { verrou.lock(); _recu = Data(_recu.dropFirst(n)); verrou.unlock() }
+
+    init(port: UInt16, hote: String = "127.0.0.1") {
         // Port toujours valide ici (obtenu de l'écouteur) ; repli sur un port inutilisable sinon, sans force unwrap.
         let portReseau = NWEndpoint.Port(rawValue: port) ?? .any
-        connexion = NWConnection(host: "127.0.0.1", port: portReseau, using: .tcp)
+        connexion = NWConnection(host: NWEndpoint.Host(hote), port: portReseau, using: .tcp)
         connexion.stateUpdateHandler = { [weak self] etat in
             guard let self = self else { return }
             self.verrou.lock(); defer { self.verrou.unlock() }
@@ -96,7 +102,8 @@ final class ClientAttaquant: @unchecked Sendable {
             guard let self = self else { return }
             if erreur != nil || estComplet {
                 self.verrou.lock(); self._ferme = true; self.verrou.unlock()
-            } else if donnees != nil {
+            } else if let donnees = donnees {
+                self.verrou.lock(); self._recu.append(donnees); self.verrou.unlock()
                 self.surveillerFermeture()
             }
         }
@@ -285,8 +292,8 @@ struct AttaquesReseauTests {
         #expect(obs.rejets.isEmpty)
     }
 
-    @Test("PROTOCOLE §9 : deux connexions simultanées sont acceptées, la troisième est refusée ; une place libérée est réutilisable")
-    func troisiemeClientRefuse() async throws {
+    @Test("PROTOCOLE §9 : deux connexions silencieuses sont acceptées ; une troisième évince la plus ancienne")
+    func troisiemeClientEvinceLaPlusAncienne() async throws {
         let (service, obs) = try await demarrerServeur()
         defer { service.arreterEcoute() }
         let premier = ClientAttaquant(port: obs.port)
@@ -297,12 +304,74 @@ struct AttaquesReseauTests {
         try await Task.sleep(nanoseconds: 300_000_000)
         #expect(!premier.ferme && !second.ferme, "Deux connexions doivent être acceptées")
         let troisieme = ClientAttaquant(port: obs.port)
-        #expect(await obs.attendre { troisieme.ferme }, "La troisième connexion doit être coupée")
-        #expect(!premier.ferme && !second.ferme)
-        premier.couper()
+        #expect(await obs.attendre { premier.ferme }, "La plus ancienne connexion sans trame acceptée doit être évincée")
+        _ = await obs.attendre { troisieme.pret }
+        #expect(!second.ferme && !troisieme.ferme)
+        second.couper(); troisieme.couper()
+    }
+
+    @Test("PROTOCOLE §9 : deux connexions qui ont fait accepter une trame ne sont jamais évincées ; une troisième est refusée")
+    func connexionsAvecTrameAccepteeProtegees() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let a = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { a.pret }
+        a.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
         try await Task.sleep(nanoseconds: 300_000_000)
-        #expect(try await clientLegitimeServi(obs, attendus: 1))
-        second.couper()
+        let b = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { b.pret }
+        b.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { obs.tramesRecues == 2 })
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let c = ClientAttaquant(port: obs.port)
+        #expect(await obs.attendre { c.ferme }, "Aucune connexion évincable : la troisième est refusée")
+        #expect(!a.ferme && !b.ferme)
+        a.couper(); b.couper()
+    }
+
+    @Test("PROTOCOLE §9 : l'iPhone en cours d'appairage (0x01 acceptée) n'est pas évincé par des connexions ouvertes en boucle")
+    func appairageNonEvinceParUneRafaleDeConnexions() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let iphone = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { iphone.pret }
+        iphone.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
+        try await Task.sleep(nanoseconds: 300_000_000)
+        // 15 connexions silencieuses ouvertes à la suite : chacune évince la précédente, jamais l'iPhone.
+        var intrus: [ClientAttaquant] = []
+        for _ in 0..<15 {
+            intrus.append(ClientAttaquant(port: obs.port))
+            try await Task.sleep(nanoseconds: 80_000_000)
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        #expect(!iphone.ferme, "La connexion de l'iPhone en cours d'appairage doit survivre à la rafale")
+        intrus.forEach { $0.couper() }
+        iphone.couper()
+    }
+
+    @Test("PROTOCOLE §9 : une connexion authentifiée n'est jamais évincée, même sous une rafale de connexions")
+    func authentifieeNonEvinceeParUneRafale() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let iphone = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { iphone.pret }
+        let corps = Data(repeating: 0x5A, count: 40)
+        iphone.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
+        try await Task.sleep(nanoseconds: 300_000_000)
+        var intrus: [ClientAttaquant] = []
+        for _ in 0..<15 {
+            intrus.append(ClientAttaquant(port: obs.port))
+            try await Task.sleep(nanoseconds: 80_000_000)
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        #expect(!iphone.ferme)
+        iphone.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 2 })
+        intrus.forEach { $0.couper() }
+        iphone.couper()
     }
 
     @Test("RT2-16 (slowloris) : un client qui n'envoie rien est coupé au bout de 10 s environ, pas avant 9 s")
@@ -510,19 +579,63 @@ struct AttaquesReseauTests {
         sage.couper()
     }
 
-    @Test("§9 (limite connue) : deux connexions silencieuses occupent les deux places, mais seulement jusqu'à leur échéance")
-    func deuxSilencieusesOccupentLesPlacesJusquAEcheance() async throws {
-        let (service, obs) = try await demarrerServeur(delaiInactiviteSecondes: 1.0)
+    // MARK: - Réponses du Mac (0x02, 0x04) et mode local (PR D)
+
+    @Test("PROTOCOLE §5 : un verdict avec réponse envoie [taille][type][corps] sur la même connexion, puis la lecture continue")
+    func reponseEnvoyeeSurLaConnexion() async throws {
+        let corpsReponse = Data("{\"reponse\":true}".utf8)
+        let (service, obs) = try await demarrerServeur(reglerObservateur: {
+            $0.verdictPour = { type in
+                type == .demandeAppairage
+                    ? .accepteeAvecReponse(type: .reponseAppairage, corps: corpsReponse)
+                    : .acceptee
+            }
+        })
         defer { service.arreterEcoute() }
-        let a = ClientAttaquant(port: obs.port)
-        let b = ClientAttaquant(port: obs.port)
-        _ = await obs.attendre { a.pret && b.pret }
-        try await Task.sleep(nanoseconds: 300_000_000)
-        let iphone = ClientAttaquant(port: obs.port)
-        #expect(await obs.attendre { iphone.ferme }, "Les deux places sont prises : le troisième est refusé")
-        // Après l'échéance, les places sont libres et l'iPhone est servi.
-        #expect(await obs.attendre(delai: 3) { a.ferme && b.ferme })
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        c.envoyer(try TramesAttaque.trameDemandeAppairage())
+        let attendu = try CadrageTrameTCP.encapsuler(type: .reponseAppairage, corps: corpsReponse)
+        #expect(await obs.attendre { c.recu == attendu }, "Réponse reçue : \(c.recu.count) octets")
+        // La connexion reste utilisable : une seconde trame est lue.
+        c.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { obs.tramesRecues == 2 })
+        c.couper()
+    }
+
+    @Test("PROTOCOLE §3.2 : une réponse d'un type du sens iPhone → Mac est une erreur interne : connexion coupée, rien envoyé")
+    func reponseDeMauvaisTypeCoupe() async throws {
+        let (service, obs) = try await demarrerServeur(reglerObservateur: {
+            $0.verdictPour = { _ in .accepteeAvecReponse(type: .blocChiffre, corps: Data([1, 2, 3])) }
+        })
+        defer { service.arreterEcoute() }
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        c.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { c.ferme })
+        #expect(c.recu.isEmpty)
+        #expect(obs.rejets.contains(.trameRefusee))
+    }
+
+    @Test("PROTOCOLE §9 (mode local) : seules les connexions du bouclage sont acceptées")
+    func modeLocalRefuseLesConnexionsDuReseau() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        service.accepterSeulementLeBouclage = true
+
+        // Depuis le bouclage : accepté et servi.
         #expect(try await clientLegitimeServi(obs, attendus: 1))
+
+        // Depuis l'adresse réseau du Mac (si le Mac en a une) : l'origine n'est pas le bouclage, refusé.
+        // Sans réseau (ex. machine isolée), cette partie ne peut pas être exercée : elle est alors ignorée.
+        guard let adresseReseau = AdresseReseauLocale.adresseIPv4Principale() else { return }
+        let depuisLeReseau = ClientAttaquant(port: obs.port, hote: adresseReseau)
+        #expect(await obs.attendre { depuisLeReseau.ferme }, "Une connexion hors bouclage doit être coupée en mode local")
+        #expect(obs.tramesRecues == 1)
+
+        // Mode normal : la même connexion est acceptée.
+        service.accepterSeulementLeBouclage = false
+        #expect(try await clientLegitimeServi(obs, attendus: 2))
     }
 }
 #endif
