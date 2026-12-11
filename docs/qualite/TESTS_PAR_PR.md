@@ -217,3 +217,18 @@ Tests propres à TRU-6 (suites vues en vert dans le rapport Xcode) :
 - La réinstallation propre (suppression de l'app puis premier lancement) n'a pas été faite.
 - Au premier lancement de cette version, la liste de confiance et la clé HMAC déjà présentes sur l'iPhone sont supprimées (CHOIX_CRYPTO §3.8) : comportement voulu.
 - Le défaut B1 (alertes massives en lieu fréquenté) reste ouvert : la liste de confiance est vide, donc tout appareil reste « inconnu ».
+
+## 12. Centrale Mac : chaîne réseau de MAC-8 (PR A à D), 11/12/2026
+
+Mac de Clara, macOS 14.8.9, Xcode 16.2. Les lancements de `swift test` indiqués « Claude » sont des vérifications automatiques, pas des tests manuels de Clara. Aucune adresse réseau réelle n'est consignée ici.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| MAC8-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` sur la branche de la PR D : 119 tests passent, 1 problème connu (RT4-F3). Deux passages sous charge CPU : stables. PR D non fusionnée, relecture d'Aida en attente. À refaire par Clara |
+| MAC8-2 | OK (lancé par Claude) | `ChaineReseauCompleteTests` : vrai client TCP sur le bouclage contre le vrai service, le vrai vue-modèle et les vrais services crypto. Appairage, code court identique, canal, alerte signée enregistrée, rejeu refusé et connexion coupée. `critique` refusé. Intrus falsifié coupé sans bloquer l'iPhone authentifié |
+| MAC8-3 | OK (lancé par Claude) | Tests de mutation (7 règles cassées exprès) : toutes détectées après ajout d'un test pour le mode local |
+| MAC8-4 | Partiel | Hotspot, résultat de Clara : sur iPhone 17 (Bouygues) et iPhone 14 (Orange), le Mac n'obtient pas d'adresse IPv4 utilisable (seulement l'adresse technique CLAT) ; la centrale passe en mode local et affiche l'adresse de bouclage, en orange. Réseau IPv6 seul : **hypothèse**, non vérifiée. iPhone 7 (iOS 15) : non testé |
+| MAC8-5 | À faire | `swift run CentraleMacApp`, puis fermeture : vérifier qu'aucun fichier d'historique ni de clé ne reste sur le disque (MAC-T5). Cmd+Q, plantage et `kill -9` restent non testés |
+| QA2-19 à QA2-21 | À faire | Toujours en attente d'un lancement de Clara sur l'iPhone 7 |
+
+**Limites connues, non testées** : aucun code iPhone n'envoie quoi que ce soit au réseau. La connexion d'un vrai iPhone à la centrale n'a jamais été essayée (hotspot IPv6 seul : décision reportée après le 15/12). La démonstration utilisera un client simulé sur le Mac (PR E), à dire à l'oral. RT4-F3 (rejeu d'un échange de clés valide) reste ouvert.
