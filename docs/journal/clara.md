@@ -810,3 +810,47 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Auteur** : Clara
 - **Prompt** : oui, prépare les entrées de journal
 ---
+- **Date et heure** : 2026-12-11 13:58
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 13:59
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 14:02
+- **Auteur** : Clara
+- **Prompt** : je comprend pas bien, la centrale genere un QRcode scannable par le telephone, il est affiché sur l'écran du mac. Je dois faire quoi du coup ? et Aida a laisser un commentaire sur la PR 108, il faut faire les corrections
+---
+- **Date et heure** : 2026-12-11 14:06
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et poste le commentaire
+---
+- **Date et heure** : 2026-12-11 14:07
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 14:09
+- **Auteur** : Clara
+- **Prompt** : oui, corrige la fiche et montre-moi le résultat
+---
+- **Date et heure** : 2026-12-11 14:10
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche
+---
+- **Date et heure** : 2026-12-11 14:22
+- **Auteur** : Clara
+- **Prompt** : La PR D est fusionnée, tu peux passer à la PR E
+---
+- **Date et heure** : 2026-12-11 14:40
+- **Auteur** : Clara
+- **Prompt** : pousse et montre moi le texte de la PRR
+---
+- **Date et heure** : 2026-12-11 14:41
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 14:42
+- **Auteur** : Clara
+- **Prompt** : oui, prépare la fiche de tests et le journal
+---
