@@ -116,6 +116,12 @@ public struct CentraleMacView: View {
                             .font(.subheadline.bold())
                         Text("Service : \(chargeQR.nomService) (\(chargeQR.adresseHote):\(chargeQR.port))")
                             .font(.caption.monospaced())
+                        if viewModel.qrEnModeLocalSeulement {
+                            Label("Mode local : aucune adresse réseau utilisable, seul le client de simulation de ce Mac peut se connecter",
+                                  systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
                         let empreinteMacCourte = chargeQR.empreinteClePubliqueMac.prefix(4)
                             .map { String(format: "%02X", $0) }.joined()
                         Text("Empreinte SHA-256 clé Mac : \(empreinteMacCourte)…")
