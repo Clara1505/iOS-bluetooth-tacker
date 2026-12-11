@@ -94,6 +94,11 @@ public final class CentraleMacViewModel {
     private let serviceHistoriqueChiffre: ServiceHistoriqueChiffreCryptoProtocol
     /// Service de rejet rapide des messages non authentifiés et de limitation de débit (`MAC-6`).
     private let serviceLimitationDebit: ServiceLimitationDebitProtocol
+    /// Adresse de bouclage écrite dans le QR quand le Mac n'a aucune adresse réseau utilisable (mode démo locale).
+    public static let adresseBouclageDemoLocale = "127.0.0.1"
+    /// Vrai si le QR affiché porte l'adresse de bouclage : seul un client tournant sur ce Mac peut s'y connecter,
+    /// pas un vrai iPhone (démo avec le client de simulation, `PROTOCOLE.md` §11).
+    public private(set) var qrEnModeLocalSeulement = false
     /// Donne l'adresse IPv4 du Mac à écrire dans le QR code (injectable pour les tests ; `nil` = aucun réseau).
     private let fournisseurAdresseHote: () -> String?
 
@@ -157,11 +162,11 @@ public final class CentraleMacViewModel {
         etatCanalChiffre = serviceCanalChiffre.etat
 
         let port = portEcouteActif ?? Self.portParDefautQR
-        // Sans adresse réseau, le QR v2 ne peut pas être produit : on échoue en sécurité, sans adresse inventée.
-        guard let adresseHote = fournisseurAdresseHote() else {
-            etatAppairage = .rejete(raison: "Aucune adresse réseau : connectez le Mac au hotspot de l'iPhone.")
-            return
-        }
+        // Sans adresse IPv4 utilisable (ex. hotspot IPv6 seul), le QR porte l'adresse de bouclage et l'écran le dit :
+        // la démo avec le client de simulation (sur ce Mac) reste possible, un vrai iPhone ne pourrait pas se connecter.
+        let adresseReseau = fournisseurAdresseHote()
+        qrEnModeLocalSeulement = (adresseReseau == nil)
+        let adresseHote = adresseReseau ?? Self.adresseBouclageDemoLocale
         do {
             _ = try serviceAppairage.demarrerNouvelAppairage(
                 nomService: "CentraleAntiTraceur",
@@ -365,6 +370,7 @@ public final class CentraleMacViewModel {
 
         // 5. Destruction de la clé privée d'identité du Mac, de la clé publique de l'iPhone et du QR code en RAM (MAC-2).
         serviceAppairage.purgerClesEnMemoire()
+        qrEnModeLocalSeulement = false
         etatAppairage = serviceAppairage.etat
 
         // 6. Nettoyage défensif des caches volatiles du processus sur le Mac prêté (I4).

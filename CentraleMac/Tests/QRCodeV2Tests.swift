@@ -78,18 +78,38 @@ struct QRCodeV2Tests {
     }
 
     @MainActor
-    @Test("Sans adresse réseau, le vue-modèle ne génère pas de QR et échoue en sécurité")
-    func sansReseau() {
-        let viewModel = CentraleMacViewModel(
+    @Test("Sans adresse réseau utilisable, le QR porte le bouclage et le mode local est signalé ; avec une adresse, non")
+    func modeLocalSeulement() {
+        let sansReseau = CentraleMacViewModel(
             serviceReception: FauxServiceReceptionAlertes(),
             serviceAppairage: ServiceAppairageCrypto(),
             fournisseurAdresseHote: { nil }
         )
-        viewModel.genererQRCodeAppairage()
-        guard case .rejete = viewModel.etatAppairage else {
-            Issue.record("Sans adresse, l'état devrait être .rejete, obtenu \(viewModel.etatAppairage)")
+        sansReseau.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = sansReseau.etatAppairage else {
+            Issue.record("Un QR devrait être affiché, obtenu \(sansReseau.etatAppairage)")
             return
         }
+        #expect(charge.adresseHote == CentraleMacViewModel.adresseBouclageDemoLocale)
+        #expect(sansReseau.qrEnModeLocalSeulement)
+        sansReseau.purgerLorsDeLaFermeture()
+        #expect(!sansReseau.qrEnModeLocalSeulement)
+
+        let avecReseau = CentraleMacViewModel(
+            serviceReception: FauxServiceReceptionAlertes(),
+            serviceAppairage: ServiceAppairageCrypto(),
+            fournisseurAdresseHote: { "172.20.10.3" }
+        )
+        avecReseau.genererQRCodeAppairage()
+        #expect(!avecReseau.qrEnModeLocalSeulement)
+    }
+
+    @Test("Adresses utilisables par l'iPhone : CLAT 192.0.0.x et auto-attribuées 169.254.x.x écartées",
+          arguments: [("172.20.10.3", true), ("192.168.1.20", true), ("10.0.0.5", true),
+                      ("192.0.0.2", false), ("192.0.0.1", false), ("169.254.12.1", false),
+                      ("0.0.0.0", false), ("pas une adresse", false), ("192.0.1.2", true)])
+    func adresseJoignable(adresse: String, attendu: Bool) {
+        #expect(AdresseReseauLocale.estJoignableParLIPhone(adresse) == attendu)
     }
 
     @Test("L'adresse trouvée sur ce Mac, s'il y en a une, est acceptée par le QR (aucune valeur affichée)")

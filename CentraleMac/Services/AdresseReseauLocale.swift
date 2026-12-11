@@ -10,8 +10,18 @@ import Darwin
 /// Wi-Fi d'un iPhone, l'interface est supposée s'appeler `en0` ou `en1` et porter une adresse du type `172.20.10.x`.
 /// Le choix de l'interface n'est pas fixé par `PROTOCOLE.md` : à confirmer avec Aida et à tester par Clara.
 public enum AdresseReseauLocale {
+    /// Indique si une adresse IPv4 peut servir de point de contact pour l'iPhone.
+    ///
+    /// Sont écartées : les adresses auto-attribuées `169.254.x.x` (pas de vrai réseau) et le bloc réservé
+    /// `192.0.0.0/24`, qui contient l'adresse technique CLAT (`192.0.0.2`) qu'un Mac reçoit sur un hotspot IPv6 seul
+    /// (constat de Clara, iPhone 14, 11/12/2026) : cette adresse n'est pas joignable depuis l'iPhone.
+    public static func estJoignableParLIPhone(_ adresse: String) -> Bool {
+        guard ChargeUtileQRAppairage.estAdresseIPv4Valide(adresse) else { return false }
+        return !adresse.hasPrefix("169.254.") && !adresse.hasPrefix("192.0.0.")
+    }
+
     /// Retourne l'adresse IPv4 (notation pointée) de la première interface Ethernet/Wi-Fi (`en*`) active,
-    /// ni bouclage ni adresse auto-attribuée (`169.254.x.x`), ou `nil` si aucune n'existe.
+    /// ni bouclage ni adresse inutilisable (voir `estJoignableParLIPhone`), ou `nil` si aucune n'existe.
     public static func adresseIPv4Principale() -> String? {
         var liste: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&liste) == 0, let premiere = liste else { return nil }
@@ -36,7 +46,7 @@ public enum AdresseReseauLocale {
             guard resultat == 0 else { continue }
             let adresse = String(cString: tampon)
             // Écarte les adresses auto-attribuées (pas de vrai réseau) et toute valeur que le QR refuserait.
-            guard !adresse.hasPrefix("169.254."), ChargeUtileQRAppairage.estAdresseIPv4Valide(adresse) else { continue }
+            guard estJoignableParLIPhone(adresse) else { continue }
             candidates.append((nom, adresse))
         }
         // Ordre stable : en0 avant en1, etc.
