@@ -98,7 +98,10 @@ public final class CentraleMacViewModel {
     public static let adresseBouclageDemoLocale = "127.0.0.1"
     /// Vrai si le QR affiché porte l'adresse de bouclage : seul un client tournant sur ce Mac peut s'y connecter,
     /// pas un vrai iPhone (démo avec le client de simulation, `PROTOCOLE.md` §11).
-    public private(set) var qrEnModeLocalSeulement = false
+    public private(set) var qrEnModeLocalSeulement = false {
+        // Mode local : le service n'accepte alors que les connexions du bouclage (aucun appareil du hotspot).
+        didSet { serviceReception.accepterSeulementLeBouclage = qrEnModeLocalSeulement }
+    }
     /// Donne l'adresse IPv4 du Mac à écrire dans le QR code (injectable pour les tests ; `nil` = aucun réseau).
     private let fournisseurAdresseHote: () -> String?
 
@@ -110,7 +113,10 @@ public final class CentraleMacViewModel {
         serviceCanalChiffre: ServiceCanalChiffreCryptoProtocol? = nil,
         serviceEvenementsSignes: ServiceEvenementsSignesCryptoProtocol? = nil,
         serviceHistoriqueChiffre: ServiceHistoriqueChiffreCryptoProtocol = ServiceHistoriqueChiffreCrypto(),
-        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit(),
+        // PROTOCOLE.md §9 (revue d'Aida, PR D) : pas de fenêtre de débit globale dans le vue-modèle. Un intrus qui se
+        // reconnecte en boucle consommerait la fenêtre commune et ferait refuser le bloc légitime de l'iPhone. Le débit est
+        // limité PAR CONNEXION par le service réseau (#105). Le limiteur ne garde ici que les contrôles d'état et de taille.
+        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit(nombreMaxMessagesParFenetre: Int.max),
         fournisseurAdresseHote: @escaping () -> String? = { AdresseReseauLocale.adresseIPv4Principale() }
     ) {
         self.fournisseurAdresseHote = fournisseurAdresseHote
@@ -293,27 +299,12 @@ public final class CentraleMacViewModel {
             // Seule une vraie falsification (échec AES-GCM ou signature invalide) compte vers le blocage temporaire.
             // Un rejeu est un vrai message, déchiffré sans erreur, puis refusé par l'anti-rejeu : s'il comptait, un espion
             // du réseau bloquerait la session légitime en rejouant une trame capturée (revue d'Aida, PR #81).
-            if Self.estUneFalsification(error) {
-                serviceLimitationDebit.signalerEchecAuthentification(dateEchec: dateReferenceMac)
-            }
-            // Pas de purge des clés : le blocage est temporaire et le canal reste ouvert pour l'iPhone légitime.
+            // PROTOCOLE.md §9 : plus de blocage global après des falsifications (un attaquant qui se reconnecte aurait bloqué
+            // l'iPhone, en boucle). La sanction est la coupure de la connexion fautive, par le verdict `refusee` du service
+            // réseau. Les falsifications restent comptées (`nombreTramesRejetees`), sans toucher au limiteur.
+            // Pas de purge des clés : le canal reste ouvert pour l'iPhone légitime.
             return false
         }
-    }
-
-    /// Indique si l'erreur prouve que le message n'a pas été produit par le pair appairé (`S2`, `T1`) :
-    /// échec d'authentification `AES-GCM` ou signature `ECDSA` invalide. Les rejeux (compteur, nonce, horodatage),
-    /// les formats invalides et les erreurs internes ne sont pas des falsifications.
-    private static func estUneFalsification(_ erreur: Error) -> Bool {
-        if let erreurCanal = erreur as? ErreurCanalChiffreCrypto,
-           case .integriteOuDechiffrementAESGCMEchoue = erreurCanal {
-            return true
-        }
-        if let erreurSigne = erreur as? ErreurEvenementSigneCrypto,
-           case .signatureECDSAInvalide = erreurSigne {
-            return true
-        }
-        return false
     }
 
     // MARK: - Purge de fin de séance (MAC-7, menace I4, remarque C3)
@@ -431,12 +422,16 @@ public final class CentraleMacViewModel {
             }
         }
 
-        // Les trames acceptées par le cadrage ne sont pas encore branchées sur l'appairage ni sur le canal chiffré :
-        // c'est la PR D de MAC-8. En attendant, le vue-modèle REFUSE toute trame (verdict `refusee`, la connexion est
-        // coupée) : rien n'est enregistré, échec en sécurité. Le service ne reçoit que les types autorisés par l'état
-        // courant (voir `synchroniserTypesAcceptes`).
-        serviceReception.surReceptionTrame = { _, _, verdict in
-            verdict(.refusee)
+        // Trames acceptées par le cadrage (type, sens, état, bornes) : décodées et traitées par les services crypto,
+        // sur le fil principal (le vue-modèle est observé par SwiftUI). Le verdict est rendu au service réseau.
+        serviceReception.surReceptionTrame = { [weak self] type, corps, verdict in
+            guard let self = self else {
+                verdict(.refusee)
+                return
+            }
+            self.executerSurFilPrincipal {
+                verdict(self.traiterTrameRecue(type: type, corps: corps))
+            }
         }
         synchroniserTypesAcceptes()
 
@@ -447,6 +442,60 @@ public final class CentraleMacViewModel {
                 self.derniereErreurTransport = erreur
             }
         }
+    }
+
+    /// Traite une trame qui a passé le cadrage et retourne le verdict pour le service réseau (`PROTOCOLE.md` §5, §9).
+    ///
+    /// Le filtre de types du service n'est qu'un tri préalable (`PROTOCOLE.md` §3.3) : les services crypto revérifient
+    /// toujours l'état (appairage, QR expiré, canal ouvert). Toute erreur de décodage ou de vérification donne `refusee`,
+    /// donc la coupure de la connexion, sans message d'erreur renvoyé à l'émetteur.
+    ///
+    /// - `0x01` : décode `DemandeAppairageIPhone`, vérifie, répond `0x02` (`ReponseAppairageMac`).
+    /// - `0x03` : décode `MessageEchangeECDHIPhone`, ouvre le canal, répond `0x04` (`ReponseEchangeECDHMac`).
+    /// - `0x05` : déchiffre, vérifie la signature et l'anti-rejeu, enregistre l'alerte ; pas de réponse.
+    func traiterTrameRecue(type: TypeTrameTCP, corps: Data) -> VerdictTrame {
+        switch type {
+        case .demandeAppairage:
+            guard let demande = decoderCorpsJSON(DemandeAppairageIPhone.self, depuis: corps),
+                  let reponse = recevoirDemandeAppairage(demande),
+                  let json = encoderCorpsJSON(reponse) else {
+                return .refusee
+            }
+            return .accepteeAvecReponse(type: .reponseAppairage, corps: json)
+
+        case .echangeECDHIPhone:
+            guard let message = decoderCorpsJSON(MessageEchangeECDHIPhone.self, depuis: corps),
+                  let reponse = ouvrirCanalChiffre(message),
+                  let json = encoderCorpsJSON(reponse) else {
+                return .refusee
+            }
+            return .accepteeAvecReponse(type: .reponseECDHMac, corps: json)
+
+        case .blocChiffre:
+            return recevoirEvenementSigneEtChiffre(corps) ? .acceptee : .refusee
+
+        case .reponseAppairage, .reponseECDHMac:
+            // Types du sens Mac → iPhone : déjà refusés par le cadrage, jamais acceptés ici (défense en profondeur).
+            return .refusee
+        }
+    }
+
+    /// Décode un corps JSON (`PROTOCOLE.md` §1 : `Data` en Base64) ; compte un rejet et retourne `nil` si le format est invalide.
+    private func decoderCorpsJSON<T: Decodable>(_ type: T.Type, depuis corps: Data) -> T? {
+        do {
+            return try JSONDecoder().decode(type, from: corps)
+        } catch {
+            nombreTramesRejetees += 1
+            derniereErreurTransport = .decodageEchoue
+            return nil
+        }
+    }
+
+    /// Encode une réponse en JSON (clés triées, `PROTOCOLE.md` §1) ; `nil` en cas d'échec interne.
+    private func encoderCorpsJSON<T: Encodable>(_ valeur: T) -> Data? {
+        let encodeur = JSONEncoder()
+        encodeur.outputFormatting = [.sortedKeys]
+        return try? encodeur.encode(valeur)
     }
 
     /// Donne au service réseau la liste des types de trames autorisés par l'état d'appairage et de canal

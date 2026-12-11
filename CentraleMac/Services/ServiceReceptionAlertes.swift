@@ -50,6 +50,8 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         var echeance: DispatchWorkItem?
         /// Horodatages des trames reçues dans la fenêtre de débit courante.
         var horodatagesTrames: [Date] = []
+        /// Date d'ouverture : sert à évincer la plus ancienne connexion sans trame acceptée.
+        let ouverteLe = Date()
 
         init(reseau: NWConnection) { self.reseau = reseau }
     }
@@ -64,6 +66,8 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     private let verrouTypesAcceptes = NSLock()
     /// Types de trames acceptés dans l'état courant. Vide par défaut : sans consigne du vue-modèle, tout est refusé.
     private var typesAcceptesProtege: Set<TypeTrameTCP> = []
+    /// Mode local (démo) : n'accepter que le bouclage. Protégé par `verrouTypesAcceptes`.
+    private var bouclageSeulementProtege = false
     /// Port TCP actuellement attribué à l'écouteur.
     private var portActuel: UInt16 = 0
     /// Port TCP souhaité (`.any` par défaut pour laisser macOS attribuer un port libre).
@@ -97,6 +101,11 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     public var typesAcceptes: Set<TypeTrameTCP> {
         get { verrouTypesAcceptes.lock(); defer { verrouTypesAcceptes.unlock() }; return typesAcceptesProtege }
         set { verrouTypesAcceptes.lock(); typesAcceptesProtege = newValue; verrouTypesAcceptes.unlock() }
+    }
+
+    public var accepterSeulementLeBouclage: Bool {
+        get { verrouTypesAcceptes.lock(); defer { verrouTypesAcceptes.unlock() }; return bouclageSeulementProtege }
+        set { verrouTypesAcceptes.lock(); bouclageSeulementProtege = newValue; verrouTypesAcceptes.unlock() }
     }
 
     /// Démarre le serveur TCP (`NWListener`) et publie l'annonce Bonjour `_antitracker._tcp`.
@@ -189,10 +198,25 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     /// Accepte une nouvelle connexion si le plafond de 2 connexions simultanées n'est pas atteint, arme son échéance
     /// de première trame valide (10 s) et lance la lecture du premier en-tête.
     private func gererNouvelleConnexion(_ nouvelle: NWConnection) {
-        // Garde-fou contre un flood de connexions TCP simultanées (menace D2, C1, C2).
-        guard connexions.count < Self.nombreMaxConnexionsSimultanees else {
+        // Mode local : refus de tout ce qui ne vient pas du bouclage (en cas de doute sur l'origine, refus).
+        if accepterSeulementLeBouclage, !Self.vientDuBouclage(nouvelle) {
             nouvelle.cancel()
             return
+        }
+
+        // Garde-fou contre un flood de connexions TCP simultanées (menace D2, C1, C2).
+        // Quand les 2 places sont prises, on évince la plus ancienne connexion qui n'a encore envoyé AUCUNE trame
+        // acceptée (PROTOCOLE.md §9) : un attaquant qui ouvre des connexions en silence ne bloque plus l'iPhone, et une
+        // connexion qui a déjà fait accepter une trame (0x01 valide, authentifiée) n'est jamais évincée par un inconnu.
+        if connexions.count >= Self.nombreMaxConnexionsSimultanees {
+            let aEvincer = connexions.values
+                .filter { !$0.premiereTrameValideVue }
+                .min { $0.ouverteLe < $1.ouverteLe }
+            guard let victime = aEvincer else {
+                nouvelle.cancel()
+                return
+            }
+            retirerConnexion(identifiant: victime.id)
         }
 
         let connexion = Connexion(reseau: nouvelle)
@@ -214,6 +238,21 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         }
 
         nouvelle.start(queue: fileReseau)
+    }
+
+    /// Vrai si la connexion entrante vient du bouclage (`127.0.0.0/8`, `::1`, ou IPv4 sur IPv6 vers le bouclage).
+    /// Origine inconnue = faux (échec en sécurité).
+    private static func vientDuBouclage(_ connexion: NWConnection) -> Bool {
+        guard case let .hostPort(hote, _) = connexion.endpoint else { return false }
+        switch hote {
+        case .ipv4(let adresse):
+            return adresse.isLoopback
+        case .ipv6(let adresse):
+            if adresse.isLoopback { return true }
+            return adresse.asIPv4?.isLoopback ?? false
+        default:
+            return false
+        }
     }
 
     // MARK: - Échéance par connexion (RT4-F4, PROTOCOLE §9)
@@ -418,16 +457,53 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
                     self.notifierRejet(.trameRefusee)
                     self.retirerConnexion(identifiant: connexion.id)
                 case .acceptee:
-                    self.appliquerTrameAcceptee(type: type, sur: connexion)
-                    // La connexion peut avoir été retirée par `appliquerTrameAcceptee` (ne devrait pas arriver pour elle-même).
+                    self.terminerTraitementAccepte(type: type, reponse: nil, connexion: connexion, flotTermine: flotTermine)
+                case .accepteeAvecReponse(let typeReponse, let corpsReponse):
+                    self.terminerTraitementAccepte(
+                        type: type, reponse: (typeReponse, corpsReponse), connexion: connexion, flotTermine: flotTermine
+                    )
+                }
+            }
+        }
+    }
+
+    /// Suite d'un verdict `acceptee` : met à jour l'état de la connexion, envoie la réponse éventuelle (types `0x02` ou
+    /// `0x04` uniquement, sens Mac → iPhone), puis relance la lecture. Une réponse impossible à envoyer coupe la connexion.
+    private func terminerTraitementAccepte(
+        type: TypeTrameTCP,
+        reponse: (type: TypeTrameTCP, corps: Data)?,
+        connexion: Connexion,
+        flotTermine: Bool
+    ) {
+        appliquerTrameAcceptee(type: type, sur: connexion)
+        guard connexions[connexion.id] != nil else { return }
+
+        if let reponse = reponse {
+            guard !reponse.type.estRecevableParLeMac,
+                  let trame = try? CadrageTrameTCP.encapsuler(type: reponse.type, corps: reponse.corps) else {
+                // Une réponse d'un type du sens iPhone → Mac, ou hors bornes, est une erreur interne : on coupe.
+                notifierRejet(.trameRefusee)
+                retirerConnexion(identifiant: connexion.id)
+                return
+            }
+            connexion.reseau.send(content: trame, completion: .contentProcessed { [weak self] erreur in
+                guard let self = self else { return }
+                self.fileReseau.async {
                     guard self.connexions[connexion.id] != nil else { return }
-                    if flotTermine {
+                    if erreur != nil || flotTermine {
                         self.retirerConnexion(identifiant: connexion.id)
                     } else {
                         self.lireProchainEntete(de: connexion)
                     }
                 }
-            }
+            })
+            return
+        }
+
+        if flotTermine {
+            retirerConnexion(identifiant: connexion.id)
+        } else {
+            lireProchainEntete(de: connexion)
         }
     }
 

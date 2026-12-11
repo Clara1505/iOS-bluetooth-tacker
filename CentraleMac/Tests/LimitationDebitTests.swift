@@ -206,33 +206,28 @@ struct LimitationDebitTests {
     }
 
     @MainActor
-    @Test("Contre D2 : 3 paquets aléatoires bloquent temporairement la centrale mais ne détruisent aucune clé, puis elle reprend")
-    func blocageTemporaireSansPurgeDesCles() throws {
+    @Test("Contre D2 (PROTOCOLE §9) : des paquets falsifiés ne bloquent plus la centrale ; la sanction est la coupure de la connexion")
+    func falsificationsNeBloquentPlusLaCentrale() throws {
         guard let session = try ouvrirSessionDeTest() else { return }
         let viewModel = session.viewModel
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         let paquetAleatoire = Data(repeating: 0xAA, count: 64)
 
-        // 3 paquets aléatoires (échec AES-GCM) : le 3e déclenche le blocage temporaire
-        for _ in 0..<3 {
+        // 6 paquets aléatoires (échec AES-GCM), au-delà de l'ancien seuil de 3 qui déclenchait un blocage de 5 s.
+        for _ in 0..<6 {
             #expect(!viewModel.recevoirEvenementSigneEtChiffre(paquetAleatoire, dateReferenceMac: t0))
         }
+        #expect(viewModel.nombreTramesRejetees == 6)
 
-        // Le canal n'est PAS coupé et les clés sont intactes (revue d'Aida : plus de purge sur échecs)
+        // Le canal et les clés sont intacts, et aucun blocage n'est en cours.
         #expect(viewModel.etatCanalChiffre != .ferme)
         if case .verrouille = viewModel.etatCanalChiffre {
-            Issue.record("Le canal ne doit plus être verrouillé par de simples paquets aléatoires")
+            Issue.record("Le canal ne doit pas être verrouillé par de simples paquets aléatoires")
         }
-
-        // Pendant le blocage, même un paquet légitime est rejeté en O(1)
+        // Le paquet légitime suivant passe tout de suite (sans attendre 5 s) avec la MÊME session.
         let paquetLegitime = try session.paquetLegitime(compteur: 1, date: t0)
-        #expect(!viewModel.recevoirEvenementSigneEtChiffre(paquetLegitime, dateReferenceMac: t0.addingTimeInterval(1)))
-        #expect(viewModel.derniereDecisionFiltrageRapide == .rejeteBlocageTemporaire(echecsConsecutifs: 3))
-
-        // Après la durée de blocage (5 s), la centrale reprend toute seule avec la MÊME session
-        let apres = t0.addingTimeInterval(6)
-        let paquetApres = try session.paquetLegitime(compteur: 1, date: apres)
-        #expect(viewModel.recevoirEvenementSigneEtChiffre(paquetApres, dateReferenceMac: apres))
+        #expect(viewModel.recevoirEvenementSigneEtChiffre(paquetLegitime, dateReferenceMac: t0.addingTimeInterval(0.5)))
+        #expect(viewModel.derniereDecisionFiltrageRapide == .autorise)
         #expect(viewModel.alertesRecues.count == 1)
     }
 
@@ -260,24 +255,6 @@ struct LimitationDebitTests {
         #expect(viewModel.recevoirEvenementSigneEtChiffre(trameSuivante, dateReferenceMac: suivant))
         #expect(viewModel.alertesRecues.count == 2)
         #expect(viewModel.etatCanalChiffre != .ferme)
-    }
-
-    @MainActor
-    @Test("Contre T2 : un échange de clés (même rejoué) ne lève pas un blocage en cours (attaque d'Aida)")
-    func echangeDeClesNeLevePasLeBlocage() throws {
-        guard let session = try ouvrirSessionDeTest() else { return }
-        let viewModel = session.viewModel
-        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
-
-        for _ in 0..<3 {
-            _ = viewModel.recevoirEvenementSigneEtChiffre(Data(repeating: 0xAA, count: 64), dateReferenceMac: t0)
-        }
-
-        // L'attaquant rejoue un échange de clés : il ne doit pas remettre le limiteur à zéro
-        _ = viewModel.ouvrirCanalChiffre(session.messageECDH)
-        let paquet = Data(repeating: 0xBB, count: 64)
-        #expect(!viewModel.recevoirEvenementSigneEtChiffre(paquet, dateReferenceMac: t0.addingTimeInterval(1)))
-        #expect(viewModel.derniereDecisionFiltrageRapide == .rejeteBlocageTemporaire(echecsConsecutifs: 3))
     }
 
     @Test("Contre D2 : le blocage temporaire du limiteur se lève seul après sa durée et repart de zéro")

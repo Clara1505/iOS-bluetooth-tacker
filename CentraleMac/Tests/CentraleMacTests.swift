@@ -11,6 +11,7 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     var surChangementEtat: ((EtatServeurCentrale) -> Void)?
     var surReceptionTrame: ((TypeTrameTCP, Data, @escaping (VerdictTrame) -> Void) -> Void)?
     var typesAcceptes: Set<TypeTrameTCP> = []
+    var accepterSeulementLeBouclage = false
     var surRejetTrame: ((ErreurTransportCentrale) -> Void)?
 
     private(set) var nombreAppelsDemarrer = 0
