@@ -223,3 +223,702 @@ depuis l'historique de la conversation.
 - **Date et heure** : 2026-11-25 10:21
 - **Auteur** : Clara
 - **Prompt** : le document me semble bien, quel est la prochaine étape ? il faut que je le transmette a Onur et Aida ? et après ? Soit précis et si il y a besoin de créer des branches, des commit ou des PR n'hésite pas a me faire des propositions
+---
+- **Date et heure** : 2026-11-26 [HH:MM à compléter]
+- **Auteur** : Clara
+- **Prompt** : [demande initiale de passage à Xcode 16.2 et iOS 15 minimum (Macs prêtés sans compte iCloud, MacBook Air 2018, iPhone 7) : à recopier depuis l'historique de la discussion, texte non disponible dans ce résumé]
+---
+- **Date et heure** : 2026-11-26 [HH:MM à compléter]
+- **Auteur** : Clara
+- **Prompt** : dans un cas comme dans l'autre, on va faire un premier commit avant migration. Refait un point sur le repo, normalement il reste 4 PR d'Onur, le code a été écrit pour Xcode 16.2, penses tu qu'il faille le fusionner maintenant ? Ou attendre d'avoir fait la migration ? Dans tous les cas, il faut partir sur une base de code propre afin d'être sur de ne pas perdre de fonctionnalité au passage. Tests a chaque fois que tu réécris quelque chose afin d'être sur de garder le comportement attendu
+---
+- **Date et heure** : 2026-11-26 [HH:MM à compléter]
+- **Auteur** : Clara
+- **Prompt** : 1. oui on va fusionner le code d'Onu, comme ca on aura tout Eton fera le debug sur le complet, 2. pour tru-6, si c'est possible, ca attendra la migration, je n'est pas de PR ouverte pour cette issues 3. il ne contient rien actuellement, je dois le remplir avant le rendu avec le contenu des fichiers <prenom>.md
+---
+- **Date et heure** : 2026-11-26 [HH:MM à compléter]
+- **Auteur** : Clara
+- **Prompt** : Bon, ce qu'on va faire, c'est migrer dev (le code le plus a jour), faire en sorte que tout soit fonctionnelle, et ensuite on gérera les PR restante d'Onur. Le code est gelé.
+---
+- **Date et heure** : 2026-11-26 11:02
+- **Auteur** : Clara
+- **Prompt** : Occupe toi maintenantt de la documentation, de la mise en place de la fiche de tests, du journal, de la mise a jour des issues. N'ouvre pas la PR tout de suite, tu vas d'abord me guider pour les tests, une fois qu'on aura la liste exhaustive des bugs, on previendra les autres
+
+---
+- **Date et heure** : 2026-12-08 18:39
+- **Auteur** : Clara
+- **Prompt** : Normalement ma PR a été relu et merge. Dernière étape du downgrade c'est TRU-6, le code est encore sur une version de Xcode trop élever il me semble, dans l'idée, il faudrait merge dev sur la branche de tru-6, faire les modifications nécessaires, je teste et je ferais la PR, mais avant la partie avant les tests tu t'en occupe
+
+---
+- **Date et heure** : 2026-12-08 18:44
+- **Auteur** : Clara
+- **Prompt** : Attend je n'ai pas bien compris, la branche de TRU-6 est déjà avec les modifications qu'on a apporter avec PM-11 ? Si oui, dans ce cas je n'ai que les tests a faire on est d'accord ? Si c'est le cas, guide moi dans les tests a réaliser afin d'être sure de ne rien oublié
+---
+- **Date et heure** : 2026-12-08 18:53
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : git pull, git switch feat/TRU-6-hachage-purge, git pull] et redonne moi les commande pour lancer les tests ect, j'ai oublié
+---
+- **Date et heure** : 2026-12-08 18:54
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : git log --oneline -1, git status --short, git diff du project.pbxproj]
+---
+- **Date et heure** : 2026-12-08 18:59
+- **Auteur** : Clara
+- **Prompt** : build succeed avec Cmd+B entries dans le navigateur de problème, j'ai lancer le Cmd+U
+---
+- **Date et heure** : 2026-12-08 19:06
+- **Auteur** : Clara
+- **Prompt** : [2 captures d'écran Xcode : navigateur de rapports] oui c'est qu'il est vide, voila les résultat du Cmd+9
+---
+- **Date et heure** : 2026-12-08 19:10
+- **Auteur** : Clara
+- **Prompt** : [6 captures d'écran Xcode : rapport des 115 tests] c'est trop long de tout screen, mais tout est au vert
+---
+- **Date et heure** : 2026-12-08 19:17
+- **Auteur** : Clara
+- **Prompt** : je comprend pas la différence entre 2 et 3, j'ai exactement le meme résultat
+---
+- **Date et heure** : 2026-12-09 08:36
+- **Auteur** : Clara
+- **Prompt** : je confirme qu'il n'y a pas de plantage de l'appli et que le balayage a abouti dans les deux cas. je ne sais pas ce qu'est la vignette du sélecteur d'app, mais quand je mets l'appli en arrière plan, il n'y a rien qui s'affiche. je vois ou les aperçu Xcode des écrans Liste en Réglage ?
+---
+- **Date et heure** : 2026-12-09 08:38
+- **Auteur** : Clara
+- **Prompt** : oui c'est bon, c'est entièrement blanc, On vas faire A c'est plus rapide
+---
+- **Date et heure** : 2026-11-26 11:11
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : `git fetch origin` puis `git checkout chore/PM-11-downgrade-xcode-16-2-ios-15`, branche en retard de 16 commits]
+---
+- **Date et heure** : 2026-11-26 11:12
+- **Auteur** : Clara
+- **Prompt** : [sortie de terminal collée : `git status --short` puis `git pull --ff-only`, passage à 38ea124]
+---
+- **Date et heure** : 2026-11-26 11:16
+- **Auteur** : Clara
+- **Prompt** : [capture d'écran Xcode : « Build Succeeded »]
+---
+- **Date et heure** : 2026-11-26 11:24
+- **Auteur** : Clara
+- **Prompt** : [4 captures d'écran Xcode, résultats des tests] Il n'y a rien dans le navigateur de probleme, il est entièrement vide. iPhone correspond a l'iPhone 7. l'appli s'ouvre sur l'iPhone 7 ! par contre elle fait un peu des truc bizarre, tu tu as besoin je te film ce qu'il se passe.
+---
+- **Date et heure** : 2026-11-26 11:29
+- **Auteur** : Clara
+- **Prompt** : [photo de l'iPhone 7 : écran de résultat du balayage] déjà j'ai deux appli qui sont arriver, la vrai et celle de test plus ou moins. elles s'appelle respectivement IOSBluetoothTracker et IOSBluetoothTrackerUITests-Runner. Celle de test se ferme toute seule a l'ouverture. la vrai s'ouvre, demande la permission lorsque j'appuis sur le bouton, une roue avec le message balayage en cours... apparait et voila l'écran d'apparait
+---
+- **Date et heure** : 2026-11-26 11:32
+- **Auteur** : Clara
+- **Prompt** : [photo de l'iPhone 7 : second balayage] 1. pendant l'installation l'appli s'ouvrait et se fermait toute seule mais ce n'est plus le cas. 2. oui envirion. 3. voila le deuxième résultat. 4. je suis a l'école, connecter sur le réseau wifi de l'école
+---
+- **Date et heure** : 2026-12-02 16:21
+- **Auteur** : Clara
+- **Prompt** : [2 photos de l'iPhone 7 : messages « accès au Bluetooth refusé » et « Bluetooth éteint »] Ca fonctionne
+---
+- **Date et heure** : 2026-12-02 16:24
+- **Auteur** : Clara
+- **Prompt** : [3 photos de l'iPhone 7 : balayage interrompu, balayage relancé, sélecteur d'applications] Les 3 tests sont concluants
+---
+- **Date et heure** : 2026-12-02 16:26
+- **Auteur** : Clara
+- **Prompt** : oui je vqlidfe
+---
+- **Date et heure** : 2026-12-09 11:30
+- **Auteur** : Clara
+- **Prompt** : Tu es Claude Code, lancé par Clara (cheffe de projet et red team) sur son MacBook Air 2018 (macOS 14.8.9, Xcode 16.2). Le dépôt est Clara1505/iOS-bluetooth-tacker, branche par défaut `dev`. Réponds en français.
+
+## 1. Contexte et situation
+
+Projet de groupe M2 : app iOS de détection de traceurs Bluetooth (type AirTag) avec une centrale Mac. Soutenance et démo le 15/12/2026 ; nous sommes le 09/12 et il n'y a aucun temps de développement le 15/12. Le temps manque : on accélère, sans perdre la rigueur de sécurité.
+
+Jusqu'ici, les règles du CLAUDE.md interdisaient à l'IA de compiler, committer, pousser ou toucher aux issues. Clara lève volontairement ces interdits pour le reste du projet, parce que tu peux désormais compiler et tester sur son Mac, mais sous son contrôle : c'est elle qui donne le go avant chaque push, chaque ouverture de PR et chaque étape suivante. Le CLAUDE.md reste dans le dépôt et ne doit JAMAIS être modifié. Les autres règles du CLAUDE.md restent en vigueur ; en cas de contradiction entre le CLAUDE.md et les autorisations de la section 2, la section 2 gagne, et seulement elle.
+
+## 2. Ce que tu es autorisé à faire (décidé par Clara le 09/12)
+
+- Compiler, lancer les tests, lire et modifier le code et la documentation du dépôt, en local, sans demander.
+- Créer des branches locales et committer en local, sans demander (petits commits cohérents).
+- Rédiger la documentation (docs/...) : c'est à toi de l'écrire.
+- Avec la validation explicite de Clara, à chaque fois :
+  - Pousser (`git push`) : avant chaque push, montre-lui le résumé des commits (`git log --oneline`), les fichiers modifiés, les tests lancés et leur résultat, puis demande « Je pousse ? ». Sans réponse claire (« oui », « vas-y », « push »), tu ne pousses pas. Une validation vaut pour un seul push.
+  - Ouvrir une PR (en brouillon si le travail n'est pas terminé) ou la mettre à jour : montre-lui d'abord le titre et la description complète, puis demande « J'ouvre la PR ? ».
+  - Créer, modifier, commenter et fermer des issues, selon les règles de la section 12.
+
+## 3. Ce que tu n'as JAMAIS le droit de faire
+
+- Fusionner une PR : c'est Clara qui clique sur Merge, en « merge commit », dans dev.
+- Fermer une PR, avec ou sans fusion.
+- Pousser directement sur `dev` ou `main`. Tout passe par une branche et une PR.
+- Pousser, ouvrir ou mettre à jour une PR, ou commenter/fermer une issue sans la validation explicite de Clara pour cette action précise.
+- Modifier le CLAUDE.md.
+- Fusionner ou déclarer « prêt à fusionner » du code crypto sans relecture d'Aida (voir section 6).
+- Ajouter une dépendance tierce sans prévenir Clara avant (frameworks Apple uniquement).
+- Mettre un secret, une clé, un certificat, un profil de signature ou des données Bluetooth réelles (identifiants, noms d'appareils de passants) dans le dépôt, un commit, un journal ou un prompt.
+- Faire un `push --force` sans l'avoir annoncé à Clara et obtenu son accord. Utilise `--force-with-lease` seulement ensuite.
+- Passer à l'étape suivante sans le go de Clara (voir section 11).
+
+## 4. Marche à suivre au démarrage (rien n'est modifié avant que tu aies rendu compte)
+
+1. Lis CLAUDE.md en entier, puis docs/planning/BACKLOG.md, docs/planning/PLANNING.md, docs/qualite/TESTS_PAR_PR.md, docs/securite/*.md, docs/architecture/*.md.
+2. Vérifie l'environnement : `xcodebuild -version` (attendu 16.2), `xcrun simctl list devices available`, `swift --version`, `git remote -v`, `git status`, et `gh --version`.
+   - Si `gh` est absent, dis-le à Clara et propose `brew install gh` puis `gh auth login`, et attends son accord avant de l'installer. Sans `gh`, tu prépares le titre et le texte de chaque PR/issue et Clara les crée à la main.
+3. Relis tout le dépôt, les issues ouvertes (34 environ) et les PR ouvertes (#81 à #84). Une PR sur GitHub se lit avec `gh api repos/Clara1505/iOS-bluetooth-tacker/pulls/<n>` (n'utilise pas les commandes `gh` qui passent par GraphQL, elles peuvent être refusées).
+4. Compile `IOSBluetoothTracker/IOSBluetoothTracker.xcodeproj` (schéma IOSBluetoothTracker) et la centrale `CentraleMac` (c'est un package Swift : `swift build`, `swift test`). Lance les tests. Note le nombre de tests (la fiche attend 96 côté iPhone) et les échecs.
+5. Rends compte à Clara avant toute modification : état réel du dépôt, ce qui compile ou non, ce qui passe ou non, liste priorisée de ce que tu proposes, et les décisions qui lui reviennent. Elle valide, puis tu avances par étapes (section 11).
+6. Ménage des issues : parcours les issues ouvertes une par une, compare-les à l'état réel du code et des PR, puis présente à Clara un tableau (issue, état constaté, action proposée : fermer, mettre à jour, laisser ouverte). Une fois qu'elle a validé le tableau, applique-le.
+
+## 5. Priorités (les quatre sont voulues par Clara)
+
+A. Les 4 PR de la centrale Mac, empilées et jamais relues : #81 (MAC-6 limitation de débit), #82 (MAC-5 historique chiffré), #83 (MAC-7 purge fin de séance), #84 (MAC-4 signatures P-256 et anti-rejeu).
+   - Compile et teste chacune, puis corrige les erreurs sur leur propre branche (par des commits clairs, qui disent qu'ils viennent de toi).
+   - Propose à Clara la stratégie pour sortir de la pile : tester dans l'ordre de la pile, et/ou rebaser chaque PR sur dev à jour. Ne réécris pas l'historique de ces branches (elles sont à Onur) sans l'accord de Clara, qui préviendra Onur.
+   - Pour chacune : une note de relecture destinée à Aida (voir section 6).
+B. QA-1, QA-2, QA-3 (issues #50, #51, #52) : vérifie si Swift Testing fonctionne avec la cible iOS 15. Sinon, c'est le repli sur XCTest décidé le 26/11 (COM-4 de la fiche) : propose-le, ne le décide pas seul. Complète les tests unitaires, y compris les cas limites exigés par le CLAUDE.md §7, et les tests crypto (signature, vérification, rejeu).
+C. RT-3 et RT-4 (issues #55 et #56), rapports de failles : tu joues l'attaquant. Écris et exécute des tests d'attaque (rejeu, usurpation, flood, entrées mal formées, valeurs extrêmes, messages hors délai), puis rédige les rapports de failles dans docs/securite/redteam/ en suivant le style de RT-1 et RT-2. Chaque faille : description, menace STRIDE, reproduction, gravité, correctif proposé. Clara relit et valide chaque faille avant publication : tu ne présentes rien comme acquis sans l'avoir exécuté.
+D. Fonctions iPhone restantes : IOS-4 (#31), IOS-6 (#33), IOS-7 (#34), IOS-8 (#35), IOS-9 (#36). Rappel : IOS-4 et IOS-6 dépendent du spike AirTag (#26), qui n'a pas été fait. Ne présente jamais un comportement Find My ou un identifiant Bluetooth comme fonctionnel avant un test sur l'iPhone 7 avec un vrai traceur. Dis à Clara ce qui est réaliste avant le 15/12.
+
+Pars de l'ordre A, B, C, D, mais dis à Clara si tu vois un meilleur ordre.
+
+## 6. Relecture d'Aida (obligatoire pour le code crypto)
+
+Aida Goumble relit tout le code crypto avant fusion (MAC-3 à MAC-7, TRU-2, QA-3). Ton rôle : l'aider, sans la remplacer. Pour chaque PR concernée, prépare une note de relecture (dans la description de la PR, ou en commentaire) : fichiers et fonctions qui touchent à la crypto, menace STRIDE visée, primitives CryptoKit utilisées, tests faits, tests non faits, limites et doutes. Ajoute l'étiquette `crypto`. Tu ne dis jamais qu'une PR crypto est prête à fusionner tant qu'Aida n'a pas validé : tu écris « en attente de relecture d'Aida ».
+
+## 7. Tests sur l'iPhone : c'est Clara qui les fait
+
+Seul l'iPhone 7 (iOS 15.8.7, Touch ID) ou l'iPhone 11 Pro Max (iOS 17.4.1, pas toujours disponible) permet de valider le Bluetooth réel, la biométrie, les permissions, l'installation. Pour ces tests :
+- Tu donnes à Clara une liste courte et numérotée, avec les ID de la fiche docs/qualite/TESTS_PAR_PR.md (ex. IOS2-3), les étapes exactes, le résultat attendu présenté comme une hypothèse.
+- Tu attends son retour (OK/KO, message d'erreur copié, ou description d'une capture). Tu ne comptes aucun test iPhone comme réussi sans son retour.
+- Elle ne te donne jamais d'identifiants Bluetooth réels : si elle en colle par erreur, préviens-la et n'en recopie rien nulle part.
+- Après son retour, tu corriges et tu committes en local, puis tu lui présentes le résultat et tu demandes « Je pousse ? ». Tu pousses seulement après son accord, puis tu lui redonnes la prochaine liste.
+Tout ce que tu peux vérifier seul (compilation, tests unitaires, simulateur, centrale Mac) : tu le fais en boucle (corriger, relancer) sans la déranger, en local.
+
+## 8. Règles de code (rappel du CLAUDE.md, à respecter)
+
+- Cible iPhone iOS 15.0 : aucune API postérieure (`@Observable`, `NavigationStack`, `Task.sleep(for:)`, `.autocorrectionDisabled()`, `ContentUnavailableView`... voir la liste du CLAUDE.md §7). Compiler avec Xcode 16.2 ne suffit pas, le compilateur ne signale pas tout. Utilise `ObservableObject`, `@Published`, `@StateObject`, `NavigationView`, `Attente.dormir`. Sur la centrale Mac (macOS 14), `@Observable` est permis.
+- Swift, MVVM, SwiftUI, chaque service derrière un `protocol`. Code, commentaires et messages en français, identifiants sans accents, noms d'API Apple en anglais.
+- Chaque fonction a un commentaire `///` (rôle, paramètres, cas d'erreur). Le code de sécurité est commenté étape par étape.
+- Pas de `!`, `try!`, `fatalError` sur donnée externe. Pas de `print` de donnée sensible. Toute donnée externe est validée (format et taille).
+- CryptoKit uniquement, aucune crypto inventée. Fais attention aux pièges : secrets en dur, crypto obsolète, entrées non validées, logs bavards, dépendances inventées.
+- Règle de vérification : ne dis jamais qu'une chose fonctionne tant qu'elle n'a pas été testée. Une affirmation non testée est une hypothèse. « Ça compile » ne veut pas dire « c'est sûr ».
+- Après du code non trivial, explique-le assez clairement pour que chaque membre puisse le défendre à l'oral (règle du projet : on ne rend pas un travail qu'on ne sait pas expliquer).
+
+## 9. Conventions Git et GitHub (en français)
+
+- Branches : `<type>/<ID>-<description-courte>` (types feat, fix, test, docs, refactor, chore, sec), une branche par issue, créée depuis `dev` à jour. Pour corriger une PR existante, travaille sur sa branche.
+- Commits : `type(ID): résumé à l'impératif`, 72 caractères maximum, petits et cohérents, un sujet par commit. Le corps cite la menace STRIDE visée si elle existe. Jamais de fichier généré par Xcode (`xcuserdata`, `DerivedData`).
+- Avant chaque commit : le code compile, les tests passent, le journal de Clara est à jour (section 10).
+- PR visant `dev`, liée à une issue (`Closes #n`). Description : objectif, menace STRIDE visée, tests effectués (et ceux non faits), checklist du CLAUDE.md §8 cochée honnêtement (jamais cochée à la place d'un humain : « Relue par un membre différent de l'auteur » et « Relue par Aida » restent décochées jusqu'à ce que ce soit vrai). Mentionne en fin de description : « Produite par Claude Code sur décision de Clara le 09/12, voir docs/qualite/ECARTS_IA.md ».
+- Issues : titre du backlog précédé de son ID, corps selon le modèle (Objectif, Menace STRIDE visée, Critères d'acceptation, Tests prévus), jalon, étiquettes `epic:*` et `prio:*`, responsable. Pour une nouvelle tâche, prends le prochain ID libre dans BACKLOG.md.
+
+## 10. Journal des prompts : celui de Clara
+
+- Fichier : `docs/journal/clara.md`. Garde son format : `- **Date et heure** : AAAA-MM-JJ HH:MM`, `- **Auteur** : Clara`, `- **Prompt** : ...`, séparé par `---`. Les captures et photos sont notées entre crochets, comme les entrées existantes.
+- À la fin de chaque échange de travail, et toujours AVANT le commit correspondant, ajoute une entrée avec le texte exact des prompts de Clara de cette session (sans secret ni donnée réelle). Ne résume pas ce qu'elle a écrit, ne reformule pas.
+- Le journal est commité avec le travail, sur la même branche et dans la même PR.
+- Ne touche pas aux journaux des autres membres (aida.md, rachel.md, eva.md, onur.md).
+- Ne génère JAMAIS le journal définitif tout seul. Quand Clara te le demandera explicitement, crée `JOURNAL_PROMPTS.md` à la racine (issue PM-6 #6) : une introduction qui précise que des fichiers individuels existent dans `docs/journal/`, puis le regroupement de tous les journaux, par membre ou en ordre chronologique selon ce qu'elle choisira.
+
+## 11. Rythme de travail : une étape à la fois, et c'est Clara qui donne le go
+
+- Tu travailles sur UNE seule PR ou tâche à la fois.
+- Quand une PR est prête, tu t'arrêtes : tu résumes ce qui a été fait, ce qui a été testé, ce que Clara doit tester à la main (iPhone, section 7) et ce qu'Aida doit relire (section 6). Puis tu attends.
+- Clara teste à la main, fait relire si besoin, et fusionne elle-même la PR dans dev. Elle te donne ensuite le go (par exemple « go », « c'est fusionné, passe à la suivante »).
+- Seulement après ce go : tu mets à jour ton dépôt local (`git checkout dev` puis `git pull`), tu vérifies que dev compile et que les tests passent, tu rebases ou recrées les branches suivantes si nécessaire (avec son accord avant tout `push --force`), puis tu passes à l'étape suivante.
+- Sans go, tu ne commences pas la tâche suivante, même si tu as du temps.
+- Si Clara signale un problème sur une PR, tu corriges sur la même branche, et tu repasses par « Je pousse ? ».
+
+## 12. Issues
+
+- Tu peux créer, modifier (titre, corps, jalon, étiquettes, responsable), commenter et fermer des issues, mais chaque action passe par la validation de Clara (section 2), sauf ce qui est couvert par le tableau du ménage initial qu'elle a validé (section 4, point 6).
+- Pour le ménage initial, la validation du tableau par Clara vaut accord pour toutes les actions listées dans ce tableau ; ensuite, chaque nouvelle fermeture ou modification d'issue demande son accord.
+- Ferme une issue seulement si tes vérifications (code présent sur dev, tests, critères d'acceptation) montrent qu'elle est faite. Pour une issue qui dépend d'un test sur l'iPhone, attends le retour de Clara.
+- À chaque fermeture, ajoute un commentaire qui cite la preuve (PR, commit, test) et ce qui reste éventuellement à faire. Si un doute subsiste, laisse l'issue ouverte et signale-le à Clara.
+- Tu peux proposer de corriger les issues au contenu périmé (iOS 17 devenu iOS 15, Face ID devenu biométrie, Xcode 27.2 devenu 16.2).
+- Une PR fusionnée avec `Closes #n` ferme l'issue toute seule : ne referme pas l'issue à la main, vérifie seulement qu'elle l'est.
+
+## 13. Traçabilité des écarts (à faire en premier, avant le reste)
+
+Comme le CLAUDE.md reste inchangé, rédige `docs/qualite/ECARTS_IA.md` : la liste des écarts décidés par Clara le 09/12/2026 et pourquoi (manque de temps avant la démo du 15/12). Cite : une IA qui compile, teste, committe, pousse (après validation de Clara), ouvre des PR (après validation de Clara) et gère les issues, alors que le CLAUDE.md §9 l'interdit ; ce qui reste interdit (fusionner, fermer une PR, push sur dev ou main, modifier le CLAUDE.md) ; le go de Clara avant chaque étape ; la relecture d'Aida maintenue pour le code crypto ; les tests iPhone faits et validés par Clara ; le journal de Clara tenu par Claude Code. Il sera mis à jour au fil de l'eau. Crée une issue pour cela (prochain ID PM libre), une branche `docs/<ID>-ecarts-ia` et prépare la PR vers `dev` : tu demandes « Je pousse ? » puis « J'ouvre la PR ? » comme pour toutes les autres.
+
+## 14. Ton attitude
+
+L'IA propose, l'équipe décide. Pour les décisions d'architecture, de crypto ou de périmètre, présente les options et leurs compromis et laisse Clara trancher. Signale-lui toute limite ou faille de tes propres propositions, même si cela contredit ce qu'elle demande. Si quelque chose te semble risqué pour la sécurité, pour les règles du projet ou pour la note (par exemple, du code que personne de l'équipe ne saurait expliquer), dis-le clairement avant d'agir. Reste dans le périmètre demandé et préviens quand tu modifies un fichier que Clara n'attendait pas.
+
+Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit.
+---
+- **Date et heure** : 2026-12-09 11:50
+- **Auteur** : Clara
+- **Prompt** : Pour l'acces github, utilise ma clé SSH, pour la pile, on corrige chaque branche dans l'ordre, oui ouvre la PR MAC-3, je valide ta proposition pour les tests flaky. Pour l'odre proposer je valide
+---
+- **Date et heure** : 2026-12-09 11:56
+- **Auteur** : Clara
+- **Prompt** : C'est fait, j'ai chargé la clé, tu peux pousser
+---
+- **Date et heure** : 2026-12-09 11:56
+- **Auteur** : Clara
+- **Prompt** : oui, crée l'issue et ouvre la PR
+---
+- **Date et heure** : 2026-12-09 11:58
+- **Auteur** : Clara
+- **Prompt** : La PR vient d'être merge par un membre du groupe, tu as mon go pour continuer
+---
+- **Date et heure** : 2026-12-09 12:03
+- **Auteur** : Clara
+- **Prompt** : 1. oui c'est ok ca evitera les conflits, 2. oui push, 3. oui ouvre la PR
+---
+- **Date et heure** : 2026-12-09 12:03
+- **Auteur** : Clara
+- **Prompt** : oui ouvre la PR
+---
+- **Date et heure** : 2026-12-09 12:07
+- **Auteur** : Clara
+- **Prompt** : La fusion n'est pas réalisée, Aida a ajouter un commentaire, il faut regler le probleme avant de passer a la suite
+---
+- **Date et heure** : 2026-12-09 12:10
+- **Auteur** : Clara
+- **Prompt** : oui option A, et crée l'issue MAC-8 après me l'avoir montrée
+---
+- **Date et heure** : 2026-12-09 12:12
+- **Auteur** : Clara
+- **Prompt** : oui, crée l'issue, pousse et poste le commentaire
+---
+- **Date et heure** : 2026-12-09 12:15
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go pour MAC-4
+---
+- **Date et heure** : 2026-12-09 12:20
+- **Auteur** : Clara
+- **Prompt** : 1. oui 2. oui aussi, 3. retire le
+---
+- **Date et heure** : 2026-12-09 12:22
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 12:23
+- **Auteur** : Clara
+- **Prompt** : corrige la description de la PR #84, ensuite je previens les autres et je te dirais quand c'est fusionné
+---
+- **Date et heure** : 2026-12-09 12:28
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 12:35
+- **Auteur** : Clara
+- **Prompt** : ca demarre, le QRcode est généré, par contre j'ai pas bien compris l'histoire des fichiers d'historique
+---
+- **Date et heure** : 2026-12-09 12:55
+- **Auteur** : Clara
+- **Prompt** : pour 3, quand je ferme le terminal reprend la main, et pour 4 aucunes lignes
+---
+- **Date et heure** : 2026-12-09 12:55
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 13:06
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 13:16
+- **Auteur** : Clara
+- **Prompt** : les tests sont réalisé, aucun problèmes. oui tu peux push, 2. oui 3. oui
+---
+- **Date et heure** : 2026-12-09 13:16
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:12
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 14:15
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 14:16
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:18
+- **Auteur** : Clara
+- **Prompt** : Fais les chantiers dans l'ordre
+---
+- **Date et heure** : 2026-12-09 14:22
+- **Auteur** : Clara
+- **Prompt** : oui aux trois, crée l'issue PM-13 et pousse la branche, mais regarde la PR 81 avant de continuer, Aida a laisser un commentaire , il faut regler
+---
+- **Date et heure** : 2026-12-09 14:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la PR
+---
+- **Date et heure** : 2026-12-09 14:28
+- **Auteur** : Clara
+- **Prompt** : oui, montre-moi les textes puis fais-les
+---
+- **Date et heure** : 2026-12-09 14:29
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 14:31
+- **Auteur** : Clara
+- **Prompt** : aida a fusionné
+---
+- **Date et heure** : 2026-12-09 14:32
+- **Auteur** : Clara
+- **Prompt** : Rédige le message MAC-8 pour Aida et Onur
+---
+- **Date et heure** : 2026-12-09 14:33
+- **Auteur** : Clara
+- **Prompt** : on commence par la priorité B
+---
+- **Date et heure** : 2026-12-09 14:43
+- **Auteur** : Clara
+- **Prompt** : oui aux trois, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 14:43
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR et ajoute le rapport
+---
+- **Date et heure** : 2026-12-09 14:44
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR, en plus voila la réponse d'aida et onur [réponse d'Aida et Onur sur le protocole MAC-8 collée ici, voir l'issue #92]
+---
+- **Date et heure** : 2026-12-09 14:49
+- **Auteur** : Clara
+- **Prompt** : oui aux deux, ouvre la PR et rédige RT4-F2
+---
+- **Date et heure** : 2026-12-09 14:52
+- **Auteur** : Clara
+- **Prompt** : oui je valide les 3
+---
+- **Date et heure** : 2026-12-09 14:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour les deux PR
+---
+- **Date et heure** : 2026-12-09 14:54
+- **Auteur** : Clara
+- **Prompt** : On commence par QA-2, et pour la PR 96 elle est prete a être relu ?
+---
+- **Date et heure** : 2026-12-09 15:00
+- **Auteur** : Clara
+- **Prompt** : oui, commence comme ça, il y a un commentaire sur la PR 95, il faut régler ca aussi
+---
+- **Date et heure** : 2026-12-09 15:05
+- **Auteur** : Clara
+- **Prompt** : oui fait ca, mais avant de commencer QA-2, il y auq
+---
+- **Date et heure** : 2026-12-09 15:08
+- **Auteur** : Clara
+- **Prompt** : oui je valide le rapport, mais ne commence pas QA-2 tant que les PR ne sont pas fusionner
+---
+- **Date et heure** : 2026-12-09 16:58
+- **Auteur** : Clara
+- **Prompt** : c'est fusionné, go
+---
+- **Date et heure** : 2026-12-09 17:12
+- **Auteur** : Clara
+- **Prompt** : Via Xcode, tous les tests passent, on refuse les doublons, on plafonne la liste a 100, et on valide le nom, oui tu pousses et tu me montre le texte de la PR
+---
+- **Date et heure** : 2026-12-09 17:15
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 22:21
+- **Auteur** : Clara
+- **Prompt** : la PR n'est pas fusionner pour l'instant, mais continue quand meme, on reviendra dessus plus tard si besoin. Donc continue avec ce qui ne depend pas de cette PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:22
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-09 22:25
+- **Auteur** : Clara
+- **Prompt** : oui, continue avec la priorité C
+---
+- **Date et heure** : 2026-12-09 22:37
+- **Auteur** : Clara
+- **Prompt** : oui je valide F4, l'inondation en observation dans le rapport
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-09 22:42
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-10 10:12
+- **Auteur** : Clara
+- **Prompt** : Avant de continuer, 2 des 3 PR on ete fusionnées, mais il y a un commentaire sur la derniere, il faut regler les problemes
+---
+- **Date et heure** : 2026-12-10 10:14
+- **Auteur** : Clara
+- **Prompt** : tous les tests sur iPhone ont été effectuer sur l'iPhone 7
+---
+- **Date et heure** : 2026-12-10 10:14
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et réponds au commentaire d'Aida
+---
+- **Date et heure** : 2026-12-10 10:21
+- **Auteur** : Clara
+- **Prompt** : C'est bon tout est fusionné, on peut passer a la suite
+---
+- **Date et heure** : 2026-12-10 10:28
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-10 10:32
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-10 10:50
+- **Auteur** : Clara
+- **Prompt** : oui, rédige le message pour Aida et Onur
+---
+- **Date et heure** : 2026-12-10 11:14
+- **Auteur** : Clara
+- **Prompt** : Le fichier protocole.md a été ajouté dans le repo, relu par Onur et fusionner, tu peux le recupérer. La PR 100 a été ommenté par Aida, il faut coriger
+---
+- **Date et heure** : 2026-12-10 11:17
+- **Auteur** : Clara
+- **Prompt** : je valide
+---
+- **Date et heure** : 2026-12-10 11:42
+- **Auteur** : Clara
+- **Prompt** : La PR a été fusionnée, tu peux passer a la suite
+---
+- **Date et heure** : 2026-12-10 12:30
+- **Auteur** : Clara
+- **Prompt** : oui je valide
+---
+- **Date et heure** : 2026-12-10 12:39
+- **Auteur** : Clara
+- **Prompt** : oui va y
+---
+- **Date et heure** : 2026-12-10 12:40
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 09:17
+- **Auteur** : Clara
+- **Prompt** : C'est fusionné, on peut passer a la suite
+---
+- **Date et heure** : 2026-12-11 09:40
+- **Auteur** : Clara
+- **Prompt** : On regroupe avec la PR-B, et tu la commite ensuite
+---
+- **Date et heure** : 2026-12-11 09:54
+- **Auteur** : Clara
+- **Prompt** : oui pousse la branche et montre moi la PR
+---
+- **Date et heure** : 2026-12-11 09:56
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 10:29
+- **Auteur** : Clara
+- **Prompt** : [sortie de `swift test` collée, omise : 99 tests passés, 2 problèmes connus]
+
+ Voila le resultat du swift test, Aida est en train de relire, Résultat du test hotspot (iPhone 14, Mac sur son partage de connexion) : le Mac n'obtient PAS d'adresse 172.20.10.x. ipconfig getifaddr en0 est vide. ifconfig en0 montre en IPv4 seulement 192.0.0.2 (adresse technique CLAT, routeur 192.0.0.1) et en IPv6 une adresse fe80, deux adresses globales et une adresse marquée clat46. Le réseau semble donc IPv6 seul pour le Mac (hypothèse, non vérifiée). Si la centrale affiche une adresse sous le QR, elle serait inutilisable. Que proposes-tu : détecter ce cas et afficher un message clair, gérer l'IPv6, ou une autre méthode que l'adresse IP ? Présente-moi les options avant de modifier le code.
+---
+- **Date et heure** : 2026-12-11 10:44
+- **Auteur** : Clara
+- **Prompt** : on va suivre ta recommendation, soit tres précis sur la marche a suivre sur les tests sur l'iphone afin que je puisse les réaliser facilement
+---
+- **Date et heure** : 2026-12-11 11:00
+- **Auteur** : Clara
+- **Prompt** : Pour le test 1, iPhone 17 operateur : buygues, 
+
+[sortie des commandes réseau collée, adresses IPv6 omises]
+
+ et sur la centrale, message en orange avec comme adresse 127.0.0.1:54 321, pour le test 2, iPhone 14 opérateur : Orange, 
+
+[sortie des commandes réseau collée, adresses IPv6 omises]
+
+ et sur la centrale, message orange et adresse affiché est la même que pour le teste 1
+---
+- **Date et heure** : 2026-12-11 11:00
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et poste le commentaire, le soucis est que la PR avait été fusionnée
+---
+- **Date et heure** : 2026-12-11 11:03
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la branche et ouvre la PR
+---
+- **Date et heure** : 2026-12-11 11:44
+- **Auteur** : Clara
+- **Prompt** : La PR est fusionnée, tu peux passer a la suivante
+---
+- **Date et heure** : 2026-12-11 12:05
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 12:06
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 12:06
+- **Auteur** : Clara
+- **Prompt** : oui, rédige le message pour Aida
+---
+- **Date et heure** : 2026-12-11 12:11
+- **Auteur** : Clara
+- **Prompt** : oui, ajoute les entrées de journal sur une branche docs
+---
+- **Date et heure** : 2026-12-11 12:14
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 12:15
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 12:15
+- **Auteur** : Clara
+- **Prompt** : Avant de continuer, fait un point d'avancement, dis moi tout ce qu'il reste a faire
+---
+- **Date et heure** : 2026-12-11 12:25
+- **Auteur** : Clara
+- **Prompt** : Tu peux préparer la PR D, la C a été fusionnée et Aida a mis a jour le protocole.md, le client récupere le QR code depuis la centrale en le scannant, oui tu peux preparer la mise a jour de TESTS_PAR_PR.md
+---
+- **Date et heure** : 2026-12-11 12:34
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 12:35
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 12:43
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 13:07
+- **Auteur** : Clara
+- **Prompt** : oui ouvre la PR
+---
+- **Date et heure** : 2026-12-11 13:07
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 13:08
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 13:08
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
+---
+- **Date et heure** : 2026-12-11 13:58
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 13:59
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 14:02
+- **Auteur** : Clara
+- **Prompt** : je comprend pas bien, la centrale genere un QRcode scannable par le telephone, il est affiché sur l'écran du mac. Je dois faire quoi du coup ? et Aida a laisser un commentaire sur la PR 108, il faut faire les corrections
+---
+- **Date et heure** : 2026-12-11 14:06
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et poste le commentaire
+---
+- **Date et heure** : 2026-12-11 14:07
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 14:09
+- **Auteur** : Clara
+- **Prompt** : oui, corrige la fiche et montre-moi le résultat
+---
+- **Date et heure** : 2026-12-11 14:10
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche
+---
+- **Date et heure** : 2026-12-11 14:22
+- **Auteur** : Clara
+- **Prompt** : La PR D est fusionnée, tu peux passer à la PR E
+---
+- **Date et heure** : 2026-12-11 14:40
+- **Auteur** : Clara
+- **Prompt** : pousse et montre moi le texte de la PRR
+---
+- **Date et heure** : 2026-12-11 14:41
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 14:42
+- **Auteur** : Clara
+- **Prompt** : oui, prépare la fiche de tests et le journal
+---
+- **Date et heure** : 2026-12-11 14:43
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte des deux PR
+---
+- **Date et heure** : 2026-12-11 14:44
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre les deux PR
+---
+- **Date et heure** : 2026-12-11 14:51
+- **Auteur** : Clara
+- **Prompt** : Avant de faire un point sur la suite, c'est normal que git m'annonce une branche qui n'a pas de PR ? c 'est cette branche docs/QA-fiche-tests-mac-8, le temps que tu regles ca, je m'occupe de tester
+---
+- **Date et heure** : 2026-12-11 14:55
+- **Auteur** : Clara
+- **Prompt** : Si elle n'est pas utile et que son contenu est deja ailleur, oui supprime la. j'ai un soucis avec les tests que je dois effectuer [sortie du terminal collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:16
+- **Auteur** : Clara
+- **Prompt** : oui, fais la correction en local, le teste a été fait, tout semble fonctionner
+---
+- **Date et heure** : 2026-12-11 17:21
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 17:35
+- **Auteur** : Clara
+- **Prompt** : 1 oui, 2 je n'est pas l'impression et 3 j'ai pas l'impression, dit moi ou je peux trouver je fichier que j'aille verifier
+---
+- **Date et heure** : 2026-12-11 17:37
+- **Auteur** : Clara
+- **Prompt** : [sorties des deux terminaux collées, omises du journal] voila les deux terminaux, si tu peux lire les captures d'écran je peux aussi te faire une capture de la centrale
+---
+- **Date et heure** : 2026-12-11 17:39
+- **Auteur** : Clara
+- **Prompt** : j'ai recommencé et j'ai une erreur [sortie du terminal collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:42
+- **Auteur** : Clara
+- **Prompt** : [même sortie de terminal collée une seconde fois, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:44
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour le texte de la PR
+---
+- **Date et heure** : 2026-12-11 17:47
+- **Auteur** : Clara
+- **Prompt** : ca fonctionne !!!!! [sortie du simulateur collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:52
+- **Auteur** : Clara
+- **Prompt** : [sortie du terminal de la centrale collée, omise du journal] pour le 2 je comprend as bien, et 3, j'ai le resultat attendu
+---
+- **Date et heure** : 2026-12-11 17:54
+- **Auteur** : Clara
+- **Prompt** : [sortie du simulateur collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 17:57
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche, mais le code court est le même sur la centrale, et sur l'appareil
+---
+- **Date et heure** : 2026-12-11 17:58
+- **Auteur** : Clara
+- **Prompt** : oui, fais le point sur la démo, mais il n'y a plus de dev a faire ?
+---
+- **Date et heure** : 2026-12-11 17:59
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
+---

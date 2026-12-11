@@ -1,0 +1,236 @@
+# Fiche de tests manuels par PR et par fonctionnalité
+
+> **Statut : proposition préparée avec Claude le 26/11/2026 (PM-11), à valider par Clara.**
+> Rédigée **sans pouvoir compiler** : aucun résultat attendu ci-dessous n'a encore été vérifié.
+> Tout « attendu » est une **hypothèse** jusqu'à la première exécution. Le résultat réel est noté dans la colonne « Résultat ».
+
+## 1. À quoi sert cette fiche
+
+Seule Clara compile et teste (MacBook Air 2018, Xcode 16.2, voir `CLAUDE.md` §5). Les autres écrivent le code sans le compiler.
+Pour chaque PR, Clara déroule les tests de la section 3 puis ceux de la fonctionnalité concernée (section 4 ou 5).
+Un test en échec est renvoyé au **responsable indiqué** avec : l'ID du test, le fichier concerné et ce qui a été observé
+(message d'erreur Xcode copié tel quel, ou capture).
+
+Règles pour ne pas fausser les résultats :
+- Les résultats de balayages réels (noms d'appareils, identifiants) ne sont **ni commités, ni collés dans un prompt** (`CLAUDE.md` §5). Noter seulement « N appareils vus », jamais les identifiants.
+- Un test réussi ne prouve pas que la fonction est sûre. Un test raté est un résultat utile : il est noté, pas corrigé en silence.
+
+## 2. Appareils et préparation
+
+| Appareil | Rôle | Remarque |
+|---|---|---|
+| iPhone 7 (iOS 15.8.7) | Appareil principal de test, Touch ID | Cible minimale. **Hypothèse non testée** : l'installation depuis Xcode 16.2 fonctionne. |
+| iPhone 11 Pro Max (iOS 17.4.1) | Second appareil, Face ID | Disponible de temps en temps seulement. Les tests marqués « 11PM » le demandent. |
+| MacBook Air 2018 (macOS 14.8.9, Xcode 16.2) | Compilation, tests unitaires, centrale Mac | |
+| Traceur réel (AirTag ou équivalent) | Tests de suivi | Optionnel, à prêter si possible. Les tests marqués « traceur » sont à sauter sinon. |
+
+Avant chaque série : Xcode > Product > Clean Build Folder, puis compiler. L'app expire après 7 jours : la réinstaller avant chaque démo (PM-8).
+
+## 3. Tests communs à toutes les PR
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| COM-1 | Ouvrir `IOSBluetoothTracker.xcodeproj` dans Xcode 16.2, choisir le schéma `IOSBluetoothTracker`, Product > Build | Compilation sans erreur | Fichier cité par Xcode ; auteur de la PR |
+| COM-2 | Regarder les avertissements (triangle jaune) | Aucun avertissement nouveau par rapport à `dev`. Un avertissement « deprecated » sur `disableAutocorrection` est connu et toléré | Auteur de la PR |
+| COM-3 | Product > Test (Cmd+U) sur un simulateur iOS 15 ou 17 | **96 tests** Swift Testing passent (80 avant PM-11 + 16 ajoutés). Le total de la PR peut être plus grand. Aucun test supprimé sans explication | Test en échec : auteur du test ; si c'est du code de sécurité : Aida |
+| COM-4 | Si COM-3 ne lance aucun test Swift Testing (0 test exécuté, ou erreur « module Testing introuvable ») | **Hypothèse à confirmer** : Swift Testing n'est pas utilisable avec une cible iOS 15. Noter le message exact, puis décision de repli sur XCTest (issue #50 QA-1) | Clara et Aida |
+| COM-5 | Brancher l'iPhone 7, le choisir comme destination, Product > Run | L'app s'installe et s'ouvre sans plantage. Si « Untrusted Developer » : Réglages > Général > Gestion des appareils | Clara (signature) |
+| COM-6 | Idem sur l'iPhone 11 Pro Max (11PM) | Idem | Clara |
+| COM-7 | Rechercher dans le diff de la PR les API interdites (liste `CLAUDE.md` §7 : `@Observable`, `NavigationStack`, `Task.sleep(for:`, `.autocorrectionDisabled`...) | Aucune occurrence | Auteur de la PR |
+| COM-8 | Rechercher `print(`, `!` sur donnée externe, `try!`, `fatalError`, secret en dur | Aucun cas sur donnée sensible ou externe | Auteur ; Aida si crypto |
+| COM-9 | Mettre l'app en arrière-plan puis ouvrir le sélecteur d'applications | L'aperçu est masqué (pas de contenu lisible) | Fichier `ProtectionDonnees.swift` ; auteur de TRU-4 |
+
+## 4. Tests par fonctionnalité iPhone
+
+**Point important constaté sur `dev` (à confirmer à l'exécution) :** `IOSBluetoothTrackerApp` n'affiche que l'écran « Contrôle de sécurité ».
+Les écrans d'enrôlement (TRU-1) et de liste de confiance (TRU-5) ne sont **pas atteignables** depuis l'app, même avec le hacheur HMAC branché (TRU-6) :
+leur comportement ne se vérifie donc que par les tests unitaires. **Correction du 09/12 :** ces vues n'ont pas de `#Preview` (seule `BalayageVue.swift` en a trois),
+la vérification visuelle prévue au départ n'est pas réalisable pour l'instant.
+
+### IOS-2 – Balayage Bluetooth de 30 s (responsable : Rachel)
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| IOS2-1 | Premier lancement sur iPhone 7, appuyer sur « Contrôle de sécurité » | La demande de permission Bluetooth apparaît avec le texte du projet. Après « Autoriser », le balayage démarre (« Balayage en cours… ») | `ServiceBalayageBluetooth.swift`, `project.pbxproj` (clé `NSBluetoothAlwaysUsageDescription`) ; Rachel |
+| IOS2-2 | Laisser finir le balayage | Il dure environ 30 s, le bouton est grisé pendant ce temps, puis un résultat s'affiche | `ServiceBalayageBluetooth.swift` (`Attente.dormir`), `BalayageVueModele.swift` ; Rachel |
+| IOS2-3 | **Test de la migration** : pendant un balayage, vérifier que l'app ne plante pas à l'arrivée des premières annonces | Aucun plantage. **Hypothèse non testée** : `MainActor.assumeIsolated` fonctionne sur iOS 15. S'il plante : noter le message Xcode (probablement dans `ServiceBalayageBluetooth.swift`), repli prévu avec `Task { @MainActor in }` | Rachel et Clara |
+| IOS2-4 | Refuser la permission (Réglages > Confidentialité > Bluetooth) puis relancer un contrôle | Message « l'accès au Bluetooth est refusé », **jamais** « Aucun appareil détecté » (D4) | `BalayageVue.swift` ; Rachel |
+| IOS2-5 | Éteindre le Bluetooth (Centre de contrôle) puis lancer un contrôle | Message « le Bluetooth est éteint », jamais une liste vide (D4) | Idem |
+| IOS2-6 | Éteindre le Bluetooth **pendant** un balayage | Message « le balayage a été interrompu » à la fin, jamais une liste vide (D4) | `ServiceBalayageBluetooth.swift` ; Rachel |
+| IOS2-7 | Appuyer sur le bouton plusieurs fois très vite | Un seul balayage à la fois (le bouton est désactivé), pas de plantage | `BalayageVueModele.swift` ; Rachel |
+
+### IOS-3 – Liste des appareils (responsable : Rachel)
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| IOS3-1 | Lancer un contrôle dans un endroit avec des appareils Bluetooth (téléphones, casques...) | La liste « N appareil(s) détecté(s) » s'affiche. L'écran **ne montre pas** d'identifiant, seulement le nom (ou « Appareil sans nom ») et le signal en dBm | `BalayageVue.swift` ; Rachel |
+| IOS3-2 | Défiler la liste | Les appareils sont triés : niveau le plus grave d'abord, puis signal le plus fort | `ReglesAlerte.swift` ; Rachel |
+| IOS3-3 | Faire un contrôle dans un lieu sans aucun appareil Bluetooth (rare) | « Aucun appareil détecté » seulement si le balayage a abouti | `BalayageVue.swift` ; Rachel |
+| IOS3-4 | Vérifier l'affichage sur iPhone 7 (petit écran) | Rien de coupé, liste lisible, bouton visible | `BalayageVue.swift` ; Rachel |
+
+### IOS-5 – Niveaux info / alerte (responsable : Rachel)
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| IOS5-1 | Contrôle avec au moins un appareil détecté (liste de confiance non branchée) | Bandeau « Appareils inconnus à proximité… » (info) ou « Alerte : un appareil inconnu est resté près de vous… » selon la durée de présence. **Aucun appareil n'est marqué « Confiance »** (échec en sécurité) | `ReglesAlerte.swift`, `BandeauNiveauVue` ; Rachel |
+| IOS5-2 | Rester à proximité d'un même appareil (ex. un second téléphone posé près de l'iPhone 7) pendant tout le balayage | L'appareil passe en « Alerte ». **Hypothèse** : les identifiants vus par iOS peuvent changer, donc ce test peut échouer sans que le code soit en cause | Clara (à noter pour RR2) ; Rachel |
+| IOS5-3 | Lancer deux contrôles de suite, sans bouger | Aucun plantage ; le résultat du second remplace celui du premier | `BalayageVueModele.swift` ; Rachel |
+| IOS5-4 | Traceur : activer un AirTag à proximité, faire un contrôle | À noter **tel qu'observé** (visible ou non, nom affiché ou non). Ne présenter aucun résultat comme acquis avant le test (règle de vérification) | Clara ; Rachel et Aida |
+
+### TRU-1 à TRU-5 – Liste de confiance (responsable : Eva, crypto : Aida)
+
+Ces fonctions sont couvertes par les tests unitaires (COM-3). Tests manuels possibles **seulement si l'écran est branché** :
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| TRU-A | ~~Dans Xcode, ouvrir l'aperçu (`#Preview`) des vues d'enrôlement et de liste~~ **Non réalisable** : ces vues n'ont pas de `#Preview`. À reprendre si des aperçus sont ajoutés (PR séparée avec Eva) ou quand les écrans seront atteignables | Les écrans s'affichent avec des données fictives ; texte « biométrie (Face ID ou Touch ID) » dans les réglages | `EnrolementVue.swift`, `ListeConfianceVue.swift`, `ReglesVue.swift` ; Eva |
+| TRU-B | Vérifier les tests `ListeDeConfianceTests`, `ModificateurListeTest`, `EnrolementTests`, `ListeConfianceVueModeleTests` dans COM-3 | Tous passent, y compris avec le mode `.biometrie` | Eva ; Aida (sécurité) |
+| TRU-C | Test `MigrationIOS15Tests` « format sérialisé » | Le mode biométrie reste écrit `"faceID"` | `Modele.swift` ; Aida (format signé) |
+| TRU-D (11PM, iPhone 7) | **Dès que l'écran sera branché (TRU-6)** : ajouter puis retirer un appareil, en annulant l'authentification une fois | Annulation : liste inchangée et message d'erreur. **Hypothèse non testée** : Touch ID sur iPhone 7 déclenche bien `userPresence`. Voir RT2-23 | Eva ; Aida |
+
+## 5. Tests de la centrale Mac (responsable : Onur, crypto : Aida)
+
+**État constaté sur la pile de PR d'Onur (à confirmer) :** 32 tests sur 36 passent avec Xcode 16.2 ; 4 sont en échec de façon intermittente. Les causes suspectées (non prouvées) :
+(A) exécution hors du thread principal, (B) précision des dates dans l'historique, (C) arrondi différent des horodatages dans les données signées.
+Ces points seront traités **après** la migration, dans les PR d'Onur ; le code crypto est relu par Aida.
+
+| ID | Étapes | Attendu (hypothèse) | Si KO : fichier et responsable |
+|---|---|---|---|
+| MAC-T1 | Dans un terminal : `cd CentraleMac` puis `swift build` | « Build complete » | `Package.swift` ; Onur |
+| MAC-T2 | `swift test` (répéter 5 fois) | 36 tests. **Les 4 échecs connus ne sont pas à corriger dans la PR de migration.** Noter lesquels échouent, à chaque fois | `CentraleMacViewModel.swift`, `ServiceHistoriqueChiffreCrypto.swift`, `ServiceEvenementsSignesCrypto.swift` ; Onur puis Aida |
+| MAC-T3 | `swift run CentraleMacApp` | La fenêtre de la centrale s'ouvre | `App/CentraleMacApp.swift` ; Onur |
+| MAC-T4 (MAC-2) | Afficher le QR code d'appairage | Le QR s'affiche avec une empreinte courte lisible | `GenerateurQRCode.swift`, `CentraleMacView.swift` ; Onur |
+| MAC-T5 (MAC-7) | Fermer la centrale et chercher des fichiers d'historique ou de clés sur le disque | Aucune donnée d'historique ni clé laissée sur le disque (règle ARCH-7 conservée sur le Mac de Clara) | Onur ; Aida |
+| MAC-T6 | Vérifier que `Package.swift` déclare `.iOS(.v17)` | **Décision en attente** : ce réglage ne concerne que la bibliothèque, pas l'app iPhone. Ne pas le modifier sans décision de l'équipe | Onur et Aida |
+
+## 6. Tests de la migration PM-11 (cette PR)
+
+| ID | Étapes | Attendu (hypothèse) | Si KO |
+|---|---|---|---|
+| MIG-1 | COM-1 à COM-3 | Voir section 3 | Clara me renvoie les messages d'erreur |
+| MIG-2 | Les tests `AttenteTests` et `MigrationIOS15Tests` (16 tests) | Tous passent | Idem |
+| MIG-3 | IOS2-1 à IOS2-7 sur iPhone 7 | Comportement identique à celui de `dev` avant migration | Idem |
+| MIG-4 | ~~Écrans « Liste » et « Réglages » en aperçu (TRU-A)~~ **Non réalisable** (pas de `#Preview`, voir TRU-A) | Navigation en pile, titre visible, pas de double colonne | `ListeConfianceVue.swift`, `ReglesVue.swift` |
+
+## 7. Suivi des bugs trouvés
+
+Remplir au fil des tests (aucun identifiant d'appareil réel).
+
+| N° | Test | Observé | Fichier | Responsable | État |
+|---|---|---|---|---|---|
+| B1 | IOS5-1, IOS3-2 | À l'école (lieu très fréquenté), les 2 balayages donnent 200 appareils (plafond atteint) et **tous** en « Alerte », y compris les appareils de Clara (liste de confiance non branchée, TRU-6). Les seuils (proche ≥ -60 dBm, présent ≥ 20 s) ne distinguent pas un traceur d'un appareil voisin. Cause possible, **non testée** : identifiants Bluetooth changeants (RR2) | `ReglesAlerte.swift` (seuils), ARCH-4 | Rachel et le groupe (décision sur les seuils) ; Aida (RR2) | Ouvert, défaut de conception. À retester dans un lieu calme |
+| B2 | IOS2-7 | Pendant un nouveau balayage, l'ancien message « interrompu » reste affiché sous « Balayage en cours… » (`resultat` n'est pas remis à `nil` au démarrage) | `BalayageVueModele.swift` (`lancerControle`) | Rachel | Ouvert, mineur. Comportement déjà présent sur `dev`, pas causé par PM-11 |
+
+## 8. Résultats des tests du 02/12/2026 (Clara, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Les 96 tests unitaires et les 2 tests d'interface passent (rapport Xcode, test exécuté avec l'iPhone 7 comme destination).
+Quelques tests montrent un losange gris dans le navigateur de tests : leur statut exact n'a pas été vérifié dans le rapport (Cmd+9). **À contrôler.**
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded », Xcode 16.2 |
+| COM-2 | OK | Navigateur de problèmes vide, aucun avertissement |
+| COM-3 | OK | 96 tests Swift Testing |
+| COM-4 | Sans objet | Swift Testing fonctionne avec une cible iOS 15 : hypothèse confirmée |
+| COM-5 | OK | Installation et lancement sur iPhone 7. L'application `IOSBluetoothTrackerUITests-Runner` apparaît aussi : normal (lanceur des tests d'interface), à supprimer de l'iPhone |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | À faire | Recherche dans le diff, à faire à la relecture de la PR |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche |
+| IOS2-1 | OK | Permission demandée à l'appui sur le bouton |
+| IOS2-2 | OK | Balayage d'environ 30 s, bouton grisé |
+| IOS2-3 | OK | Aucun plantage : `MainActor.assumeIsolated` fonctionne sur iOS 15.8.7 (hypothèse confirmée sur cet iPhone) |
+| IOS2-4 | OK | « l'accès au Bluetooth est refusé », jamais « Aucun appareil » |
+| IOS2-5 | OK | « le Bluetooth est éteint » |
+| IOS2-6 | OK | « le balayage a été interrompu » |
+| IOS2-7 | OK | Un seul balayage à la fois ; voir B2 |
+| IOS3-1 | OK | Nom (ou « Appareil sans nom ») et dBm, aucun identifiant affiché |
+| IOS3-2 | OK | Tri par signal le plus fort |
+| IOS3-3, IOS3-4 | À faire | |
+| IOS5-1 | OK avec réserve | Aucun appareil « Confiance » (attendu) ; voir B1 |
+| IOS5-2 à IOS5-4 | À faire | Dépendent d'un lieu calme et d'un traceur |
+| TRU-A à TRU-D | À faire | Écrans non atteignables avant TRU-6 |
+| MAC-T1 à MAC-T6 | À faire | Centrale Mac, après la migration |
+| MIG-1 à MIG-3 | OK | |
+| MIG-4 | À faire | Aperçus des écrans « Liste » et « Réglages » |
+
+## 9. Résultats du 09/12/2026 (centrale Mac, Mac de Clara, macOS 14.8.9, Xcode 16.2)
+
+Seuls les résultats rapportés par Clara sont marqués « OK ». Les lancements faits par Claude sont indiqués comme tels : ils comptent comme des vérifications automatiques, pas comme des tests manuels de Clara.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| MAC-T1 | OK (lancé par Claude) | `swift build` : « Build complete » sur `dev` (924fb24) et sur la branche MAC-6 |
+| MAC-T2 | OK (lancé par Claude) | 33 tests sur `dev` (924fb24) ; 37 tests sur la branche MAC-6 (8 lancements consécutifs sans échec). Remplace les « 36 tests dont 4 échecs connus » : les échecs venaient d'une course sur le fil principal et d'une troncature de l'horodatage, corrigées dans MAC-1, MAC-4 et MAC-7. À refaire par Clara |
+| MAC-T3 | OK | `swift run CentraleMacApp` : la fenêtre s'ouvre |
+| MAC-T4 | OK avec réserve | Le QR code est généré. La lisibilité de l'empreinte courte n'a pas été confirmée |
+| MAC-T5 | Partiel | Fermeture de la fenêtre : aucun fichier d'historique ni de clé trouvé sur le disque. **Non testés** : Cmd+Q, plantage, `kill -9` |
+| MAC-5 (ouverture de l'app) | OK | L'app s'ouvre avec le coffre d'historique chiffré |
+| PR #82 (MAC-5), tests manuels | OK | « Les tests sont réalisés, aucun problème » (retour de Clara, détail des cas non consigné) |
+| MAC-T6 | À faire | Décision en attente |
+
+**Limites connues, non testées** : aucune alerte réelle n'arrive à la centrale. Le canal chiffré n'est pas branché sur le flux TCP (issue MAC-8, #92) et l'iPhone n'a aucun code d'envoi réseau. Rien ne permet donc d'affirmer qu'un iPhone peut envoyer une alerte à la centrale.
+
+## 10. Tests de cas limites QA-3 (centrale Mac) et QA-2 (iPhone), 09/12/2026
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| QA3-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` : `CryptoCasLimitesTests` (PR #95, fusionnée) passe, avec des problèmes connus RT4-F1, RT4-F2, RT4-F3 et plafonds (`withKnownIssue`). Lancement de Clara non consigné |
+| RT4-1 | OK (lancé par Claude) | `AttaquesReseauTests` (PR #99, fusionnée) : vrai client TCP sur la boucle locale contre le vrai serveur de la centrale. `swift test` dans `CentraleMac/` : 74 tests passent avec 5 problèmes connus (RT4-F1, F2, F3, plafonds, F4). Lancement de Clara non consigné. Faille F4 reproduite sur la boucle locale seulement (voir `RT-4-F4-accaparement-de-la-connexion.md`) |
+| QA2-1 à QA2-18 | OK sur iPhone 7 (retour de Clara) | `CasLimitesQA2Tests` lancée via Xcode sur l'**iPhone 7 (iOS 15.8.7)** : « tous les tests passent ». Destination confirmée par Clara le 10/12/2026 (tous les tests sur iPhone ont été faits sur l'iPhone 7, pas sur simulateur) |
+| QA2-19 à QA2-21 | À faire | Doublons refusés, liste plafonnée à 100, nom validé à la suppression : tests `withKnownIssue`, ajoutés après le retour de Clara. Résultat attendu (hypothèse) : réussite avec « problème connu » |
+| QA2-22 | OK sur iPhone 7 (retour de Clara) | Les 3 tests « Noms annoncés » (`nettoyerNom`, qui dépend de `CharacterSet.controlCharacters`) font partie des 18 premiers : ils passent sur l'iPhone 7 en iOS 15.8.7. Aucune faille T5 constatée. Non vérifié sur une autre version d'iOS |
+
+**PR #97 (QA-2)** : ouverte, en attente de relecture (Aida, un autre membre). Les trois corrections décidées par Clara (doublons, plafond de 100, validation du nom) ne sont pas codées : PR à part avec Rachel et Eva.
+
+**Non couvert** : `StockageListeDeConfianceSecure` (Keychain, Secure Enclave) n'a aucun test d'intégrité. Il toucherait la vraie liste de l'iPhone : procédure de sauvegarde et validation d'Aida et de Clara nécessaires avant de l'écrire.
+
+## 11. Résultats des tests de TRU-6 (Clara, 08 et 09/12/2026, iPhone 7 en iOS 15.8.7, Xcode 16.2)
+
+Branche `feat/TRU-6-hachage-purge`, commit `13995b9` (hacheur HMAC-SHA256, purge 72 h, premier lancement ; PR #86 d'Eva).
+Ce code contenait déjà la migration PM-11 (fusion de la branche PM-11 par Eva) : aucune modification de code n'a été nécessaire pour Xcode 16.2 / iOS 15.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| COM-1 | OK | « Build Succeeded » le 08/12 |
+| COM-2 | OK | Navigateur de problèmes vide |
+| COM-3 | OK | **115 tests passés** sur l'iPhone 7 (iOS 15.8.7), aucun échec ni test ignoré. Cohérent avec 96 (PM-11) + 17 (TRU-6) + 2 tests d'interface ; la décomposition est déduite, pas lue suite par suite |
+| COM-5 | OK | Lancement 1 (création de la clé) et lancement 2 (relecture de la clé) : aucun plantage, balayage abouti dans les deux cas |
+| COM-6 | Non testé | iPhone 11 Pro Max indisponible |
+| COM-7, COM-8 | Fait par Claude, à confirmer | Recherche dans le code ajouté par TRU-6 : aucune API postérieure à iOS 15 (seulement des commentaires qui les citent), aucun `!`, `try!`, `fatalError`, `print` ni secret en dur. À confirmer par un relecteur humain |
+| COM-9 | OK | Vignette du sélecteur d'applications entièrement blanche (double appui sur le bouton Home) |
+| TRU-A | Non réalisable | Pas de `#Preview` sur les vues d'enrôlement, de liste et de réglages |
+| TRU-B, TRU-C | OK | Inclus dans les 115 tests verts (suites TRU-3 et TRU-5 vues en vert dans le rapport) |
+| TRU-D | Non réalisable | L'app n'affiche que l'écran de balayage : aucun accès aux écrans d'enrôlement et de liste |
+| MIG-4 | Non réalisable | Voir TRU-A |
+
+Tests propres à TRU-6 (suites vues en vert dans le rapport Xcode) :
+
+| Suite | Tests | Résultat |
+|---|---|---|
+| Hachage des identifiants (TRU-6, I5) | 8, dont le vecteur public RFC 4231 (HMAC-SHA256 vérifié sur l'iPhone 7) | OK |
+| Purge à 72 h (TRU-6, I5) | 6, dont 71 h 59 conservée, 72 h exactement supprimée, date dans le futur supprimée | OK |
+| Premier lancement (TRU-6, I5) | 3, dont la nouvelle tentative après échec | OK |
+
+**Limites de ces résultats :**
+- `MagasinCleKeychain` (vrai Keychain) n'a **aucun test automatique** : seul un magasin en mémoire est testé. Sur l'appareil, on a seulement constaté l'absence de plantage.
+- L'écran ne distingue pas « hacheur actif » de « échec silencieux » (`creerVerificateur` renvoie `nil`, tout appareil reste inconnu). Le bon fonctionnement du HMAC dans l'app sur l'appareil n'est donc **pas démontré**.
+- La réinstallation propre (suppression de l'app puis premier lancement) n'a pas été faite.
+- Au premier lancement de cette version, la liste de confiance et la clé HMAC déjà présentes sur l'iPhone sont supprimées (CHOIX_CRYPTO §3.8) : comportement voulu.
+- Le défaut B1 (alertes massives en lieu fréquenté) reste ouvert : la liste de confiance est vide, donc tout appareil reste « inconnu ».
+
+## 12. Centrale Mac : chaîne réseau de MAC-8 (PR A à D), 11/12/2026
+
+Mac de Clara, macOS 14.8.9, Xcode 16.2. Les lancements de `swift test` indiqués « Claude » sont des vérifications automatiques, pas des tests manuels de Clara. Aucune adresse réseau réelle n'est consignée ici.
+
+| ID | Résultat | Remarque |
+|---|---|---|
+| MAC8-1 | OK (lancé par Claude) | `swift test` dans `CentraleMac/` sur la branche de la PR D : 120 tests passent sur la branche de la PR D (fusionnée), 1 problème connu (RT4-F3). Sur la branche de la PR E (#111, non fusionnée) : 127 tests, 1 problème connu, y compris sous charge CPU (4 processus). À refaire par Clara |
+| MAC8-2 | OK (lancé par Claude) | `ChaineReseauCompleteTests` : vrai client TCP sur le bouclage contre le vrai service, le vrai vue-modèle et les vrais services crypto. Appairage, code court identique, canal, alerte signée enregistrée, rejeu refusé et connexion coupée. `critique` refusé. Intrus falsifié coupé sans bloquer l'iPhone authentifié. Revue d'Aida : 20 blocs falsifiés en moins d'1 s ne font pas refuser le bloc valide de l'iPhone (fenêtre de débit globale retirée du vue-modèle) |
+| MAC8-3 | OK (lancé par Claude) | Tests de mutation (7 règles cassées exprès) : toutes détectées après ajout d'un test pour le mode local. Lancés avant la correction de la revue d'Aida ; le nouveau test a été vérifié séparément (il échoue si on remet l'ancienne limite) |
+| MAC8-4 | Partiel | Hotspot, résultat de Clara : sur iPhone 17 (Bouygues) et iPhone 14 (Orange), le Mac n'obtient pas d'adresse IPv4 utilisable (seulement l'adresse technique CLAT) ; la centrale passe en mode local et affiche l'adresse de bouclage, en orange. Réseau IPv6 seul : **hypothèse**, non vérifiée. iPhone 7 (iOS 15) : non testé |
+| MAC8-6 | OK (lancé par Claude) | PR E (#111, non fusionnée) : `SimulateurIPhoneTests`, 7 tests. Fichier du QR en `0600`, supprimé quand le QR disparaît, rien écrit sans `--demo`, fichiers hostiles refusés ; chaîne complète du simulateur sur vrai TCP ; alerte `critique` refusée ; coupure pour inactivité puis reconnexion et reprise des alertes. Mutations : 4 sur 5 détectées (la vérification du type de réponse côté simulateur ne l'est pas) |
+| MAC8-7 | OK (retour de Clara, 11/12) | Test manuel de la PR E (branche `feat/MAC-8-client-simulation-demo`, MacBook Air 2018). **OK** : appairage (code court affiché par le simulateur) ; canal chiffré ouvert après confirmation ; 23 alertes fictives envoyées à raison d'une toutes les 3 s, niveaux `info` et `alerte` en alternance (sortie du simulateur) ; **reconnexion** : après une pause de 15 s (Ctrl-Z puis `fg`), le simulateur affiche « Connexion perdue », « Reconnecté, nouveau canal ouvert », et les alertes reprennent ; fichier `antitracker-demo-qr.json` absent après l'appairage. **OK aussi** : le code court affiché par la centrale est identique à celui du simulateur (retour de Clara). **OK aussi** : le compteur « Tous (N) » de la fenêtre de la centrale augmente (retour de Clara, valeur exacte non consignée), donc la centrale reçoit bien les alertes. Deux premiers essais en échec, causes corrigées : QR affiché avant « Démarrer » (`connexionImpossible`), puis délai de 10 s dépassé pendant la comparaison des codes. Remarques : la numérotation saute une alerte à la reconnexion (le numéro compte les tentatives) ; l'alerte envoyée juste avant la détection de la coupure est probablement perdue (non vérifié) |
+| MAC8-5 | À faire | `swift run CentraleMacApp`, puis fermeture : vérifier qu'aucun fichier d'historique ni de clé ne reste sur le disque (MAC-T5). Cmd+Q, plantage et `kill -9` restent non testés |
+| QA2-19 à QA2-21 | À faire | Toujours en attente d'un lancement de Clara sur l'iPhone 7 |
+
+**Limites connues, non testées** : aucun code iPhone n'envoie quoi que ce soit au réseau. La connexion d'un vrai iPhone à la centrale n'a jamais été essayée (hotspot IPv6 seul : décision reportée après le 15/12). La démonstration utilisera un client simulé sur le Mac (PR E), à dire à l'oral. RT4-F3 (rejeu d'un échange de clés valide) reste ouvert.

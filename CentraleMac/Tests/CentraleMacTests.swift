@@ -9,7 +9,9 @@ import Testing
 /// par un faux dans les tests unitaires.
 final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     var surChangementEtat: ((EtatServeurCentrale) -> Void)?
-    var surReceptionAlerte: ((Alerte) -> Void)?
+    var surReceptionTrame: ((TypeTrameTCP, Data, @escaping (VerdictTrame) -> Void) -> Void)?
+    var typesAcceptes: Set<TypeTrameTCP> = []
+    var accepterSeulementLeBouclage = false
     var surRejetTrame: ((ErreurTransportCentrale) -> Void)?
 
     private(set) var nombreAppelsDemarrer = 0
@@ -25,9 +27,13 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         surChangementEtat?(.arrete)
     }
 
-    /// Simule la réception d'une alerte validée provenant du réseau.
-    func simulerAlerteRecue(_ alerte: Alerte) {
-        surReceptionAlerte?(alerte)
+    /// Simule la réception d'une trame qui a passé le cadrage et retourne le verdict rendu par le vue-modèle
+    /// (`nil` si aucun récepteur n'est branché ou si le verdict n'est pas rendu tout de suite).
+    @discardableResult
+    func simulerTrameRecue(_ type: TypeTrameTCP, corps: Data) -> VerdictTrame? {
+        var verdictRendu: VerdictTrame?
+        surReceptionTrame?(type, corps) { verdictRendu = $0 }
+        return verdictRendu
     }
 
     /// Simule le rejet en sécurité d'une trame réseau malformée ou surdimensionnée.
@@ -36,6 +42,11 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     }
 }
 
+/// La suite s'exécute sur le thread principal (`@MainActor`) : `CentraleMacViewModel` applique les rappels du
+/// service réseau tout de suite quand il est déjà sur le thread principal, et les reporte sur `DispatchQueue.main`
+/// sinon. Sans `@MainActor`, Swift Testing lance les tests sur un autre thread et les assertions s'exécutent
+/// avant la mise à jour (échecs intermittents constatés le 09/12, hypothèse A de la fiche `TESTS_PAR_PR.md`).
+@MainActor
 @Suite("Tests unitaires MAC-1 : Réception des alertes, cadrage TCP et historique en RAM")
 struct CentraleMacTests {
 
@@ -95,24 +106,40 @@ struct CentraleMacTests {
 
     // MARK: - 2. Tests du cadrage TCP sur 4 octets (ARCH-2, D2, D3)
 
-    @Test("Encapsulation et validation d'un en-tête de taille Big-Endian valide")
+    @Test("Encapsulation d'une trame typée [taille][type][corps] : la taille couvre le type et le corps")
     func cadrageTrameValide() throws {
-        let charge = Data("test-charge-utile".utf8)
-        let trame = try CadrageTrameTCP.encapsuler(charge)
+        let corps = Data("test-corps".utf8)
+        let trame = try CadrageTrameTCP.encapsuler(type: .demandeAppairage, corps: corps)
 
-        #expect(trame.count == CadrageTrameTCP.tailleEntete + charge.count)
+        #expect(trame.count == CadrageTrameTCP.tailleEntete + 1 + corps.count)
         let entete = trame.prefix(CadrageTrameTCP.tailleEntete)
         let tailleLue = try CadrageTrameTCP.validerEnteteTaille(Data(entete))
-        #expect(tailleLue == charge.count)
+        #expect(tailleLue == corps.count + 1)
+        #expect(trame[trame.startIndex + CadrageTrameTCP.tailleEntete] == 0x01)
+        #expect(trame.suffix(corps.count) == corps)
+    }
+
+    @Test("Encapsulation : corps vide ou trame qui dépasserait 64 Ko refusés")
+    func encapsulationBornes() throws {
+        #expect(throws: ErreurTransportCentrale.trameVide) {
+            _ = try CadrageTrameTCP.encapsuler(type: .blocChiffre, corps: Data())
+        }
+        // Corps de 65 535 octets + 1 octet de type = 65 536 : accepté.
+        _ = try CadrageTrameTCP.encapsuler(type: .blocChiffre, corps: Data(repeating: 0, count: 65_535))
+        #expect(throws: ErreurTransportCentrale.trameTropGrande(65_537)) {
+            _ = try CadrageTrameTCP.encapsuler(type: .blocChiffre, corps: Data(repeating: 0, count: 65_536))
+        }
     }
 
     @Test("Rejet immédiat d'un en-tête de taille 0 ou supérieure à 64 Ko contre la saturation mémoire (D2, D3)")
-    func rejetEnteteTailleExcesOuZero() {
-        // En-tête annonçant 0 octet
-        let enteteZero = Data([0x00, 0x00, 0x00, 0x00])
-        #expect(throws: ErreurTransportCentrale.trameVide) {
-            _ = try CadrageTrameTCP.validerEnteteTaille(enteteZero)
+    func rejetEnteteTailleExcesOuZero() throws {
+        // En-tête annonçant 0 octet, puis 1 octet (type sans corps) : il faut au moins 2 octets.
+        for petite in [Data([0x00, 0x00, 0x00, 0x00]), Data([0x00, 0x00, 0x00, 0x01])] {
+            #expect(throws: ErreurTransportCentrale.trameVide) {
+                _ = try CadrageTrameTCP.validerEnteteTaille(petite)
+            }
         }
+        #expect(try CadrageTrameTCP.validerEnteteTaille(Data([0x00, 0x00, 0x00, 0x02])) == 2)
 
         // En-tête malveillant annonçant 4 Go (0xFFFFFFFF) pour tenter un DoS mémoire
         let enteteGeant = Data([0xFF, 0xFF, 0xFF, 0xFF])
@@ -127,17 +154,79 @@ struct CentraleMacTests {
         }
     }
 
-    @Test("Rejet sans plantage d'une charge utile JSON malformée (D3)")
-    func rejetJSONMalforme() {
-        let octetsCorrompus = Data("{ json_invalide !!!".utf8)
-        #expect(throws: ErreurTransportCentrale.decodageEchoue) {
-            _ = try CadrageTrameTCP.decoderAlerte(depuis: octetsCorrompus)
+    @Test("Validation du type avant lecture du corps : inconnu, sens Mac → iPhone, hors séquence, bornes")
+    func validationDuType() throws {
+        let tous = Set(TypeTrameTCP.allCases)
+        #expect(throws: ErreurTransportCentrale.typeInconnu(0x09)) {
+            _ = try CadrageTrameTCP.validerType(0x09, taille: 10, typesAcceptes: tous)
         }
+        #expect(throws: ErreurTransportCentrale.typeSensInterdit(.reponseAppairage)) {
+            _ = try CadrageTrameTCP.validerType(0x02, taille: 10, typesAcceptes: tous)
+        }
+        #expect(throws: ErreurTransportCentrale.typeSensInterdit(.reponseECDHMac)) {
+            _ = try CadrageTrameTCP.validerType(0x04, taille: 10, typesAcceptes: tous)
+        }
+        #expect(throws: ErreurTransportCentrale.typeHorsSequence(.blocChiffre)) {
+            _ = try CadrageTrameTCP.validerType(0x05, taille: 100, typesAcceptes: [.demandeAppairage])
+        }
+        // Bornes : JSON 1 à 1 024 octets de corps (taille = corps + 1), bloc chiffré 29 à 65 535.
+        #expect(try CadrageTrameTCP.validerType(0x01, taille: 1_025, typesAcceptes: tous) == .demandeAppairage)
+        #expect(throws: ErreurTransportCentrale.corpsHorsBornes(type: .demandeAppairage, tailleCorps: 1_025)) {
+            _ = try CadrageTrameTCP.validerType(0x01, taille: 1_026, typesAcceptes: tous)
+        }
+        #expect(try CadrageTrameTCP.validerType(0x05, taille: 30, typesAcceptes: tous) == .blocChiffre)
+        #expect(throws: ErreurTransportCentrale.corpsHorsBornes(type: .blocChiffre, tailleCorps: 28)) {
+            _ = try CadrageTrameTCP.validerType(0x05, taille: 29, typesAcceptes: tous)
+        }
+        #expect(try CadrageTrameTCP.validerType(0x05, taille: 65_536, typesAcceptes: tous) == .blocChiffre)
+    }
+
+    @Test("Types acceptés selon l'état d'appairage et de canal (PROTOCOLE §5)")
+    func typesAcceptesSelonEtat() {
+        let qr = ChargeUtileQRAppairage(
+            nomService: "C", adresseHote: "172.20.10.2", port: 1,
+            empreinteClePubliqueMac: Data(repeating: 1, count: 32), nonceAppairage: Data(repeating: 2, count: 16))
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .nonAppaire, canal: .ferme).isEmpty)
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .qrCodeAffiche(chargeQR: qr, donneesQR: Data()), canal: .ferme) == [.demandeAppairage])
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .attenteConfirmationEmpreinte(codeCourt: "", empreinteMutuelleHex: ""), canal: .ferme).isEmpty)
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .appaire(empreinteIPhoneHex: ""), canal: .ferme) == [.echangeECDHIPhone])
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .appaire(empreinteIPhoneHex: ""), canal: .verrouille(raison: "")) == [.echangeECDHIPhone])
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .appaire(empreinteIPhoneHex: ""), canal: .ouvert(empreinteSessionHex: "")) == [.blocChiffre, .echangeECDHIPhone])
+        #expect(TypeTrameTCP.typesAcceptes(appairage: .rejete(raison: ""), canal: .ferme).isEmpty)
     }
 
     // MARK: - 3. Tests du Vue-Modèle et de l'historique en mémoire vive (MAC-1, MAC-7, I4, D2)
 
-    @Test("Réception, tri décroissant, filtrage et purge de l'historique en mémoire vive")
+    @Test("Contre S2 et T1 : une trame reçue n'est jamais enregistrée tant qu'elle n'est pas authentifiée (câblage en PR D)")
+    func trameRecueNonEnregistree() {
+        let fauxService = FauxServiceReceptionAlertes()
+        let viewModel = CentraleMacViewModel(serviceReception: fauxService)
+        viewModel.demarrerCentrale()
+
+        // Tant que le câblage n'est pas fait (PR D), le vue-modèle refuse toute trame : la connexion serait coupée.
+        for type in [TypeTrameTCP.demandeAppairage, .echangeECDHIPhone, .blocChiffre] {
+            #expect(fauxService.simulerTrameRecue(type, corps: Data(repeating: 0x66, count: 100)) == .refusee)
+        }
+
+        #expect(viewModel.alertesRecues.isEmpty)
+        #expect(viewModel.nombreEntreesHistoriqueChiffre == 0)
+    }
+
+    @Test("Le vue-modèle donne au service les types autorisés par l'état : aucun au départ, 0x01 une fois le QR affiché")
+    func vueModeleSynchroniseLesTypes() {
+        let fauxService = FauxServiceReceptionAlertes()
+        let viewModel = CentraleMacViewModel(
+            serviceReception: fauxService,
+            fournisseurAdresseHote: { "172.20.10.2" }
+        )
+        #expect(fauxService.typesAcceptes.isEmpty)
+        viewModel.genererQRCodeAppairage()
+        #expect(fauxService.typesAcceptes == [.demandeAppairage])
+        viewModel.purgerLorsDeLaFermeture()
+        #expect(fauxService.typesAcceptes.isEmpty)
+    }
+
+    @Test("Historique en mémoire vive : tri décroissant, doublon ignoré, filtrage et purge")
     func cycleDeVieViewModelEtPurge() {
         let fauxService = FauxServiceReceptionAlertes()
         let viewModel = CentraleMacViewModel(serviceReception: fauxService)
@@ -157,10 +246,10 @@ struct CentraleMacTests {
             balayagesRefs: [UUID(), UUID()]
         )
 
-        fauxService.simulerAlerteRecue(alerteInfo)
-        fauxService.simulerAlerteRecue(alerteCritique)
+        viewModel.enregistrerAlerteEnMemoire(alerteInfo)
+        viewModel.enregistrerAlerteEnMemoire(alerteCritique)
         // L'envoi d'un doublon (même UUID) doit être ignoré
-        fauxService.simulerAlerteRecue(alerteCritique)
+        viewModel.enregistrerAlerteEnMemoire(alerteCritique)
 
         #expect(viewModel.alertesRecues.count == 2)
         // La plus récente est en tête (index 0)
