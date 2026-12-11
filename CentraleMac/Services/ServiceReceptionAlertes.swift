@@ -8,7 +8,8 @@ import Network
 /// - Écoute TCP locale via `NWListener` et annonce Bonjour `_antitracker._tcp`.
 /// - Plafond strict d'**une seule connexion simultanée** (`nombreMaxConnexionsSimultanees = 1`, `C1`/`C2`, contre `D2`).
 /// - **Délai d'inactivité (*timeout*) de 10 secondes** coupant toute connexion silencieuse (*slowloris*, `C2`, contre `D2`).
-/// - Cadrage des messages par préfixe de longueur sur 4 octets (`CadrageTrameTCP`) avec plafond strict à 64 Ko (`D2`, `D3`).
+/// - Cadrage des messages par préfixe de longueur sur 4 octets puis octet de type (`CadrageTrameTCP`, `PROTOCOLE.md` §3),
+///   avec plafond strict à 64 Ko et rejet par type, sens, état et taille du corps avant tout CryptoKit (`D2`, `D3`).
 /// - Interdiction de l'interface cellulaire pour confiner le trafic au réseau local / hotspot (`F3`).
 /// - Aucun déballage forcé (`!`, `try!`, `fatalError`) ni journalisation de données personnelles (`I2`).
 public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
@@ -22,7 +23,7 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     public static let delaiMaxInactiviteSecondes: TimeInterval = 10.0
 
     public var surChangementEtat: ((EtatServeurCentrale) -> Void)?
-    public var surReceptionAlerte: ((Alerte) -> Void)?
+    public var surReceptionTrame: ((TypeTrameTCP, Data) -> Void)?
     public var surRejetTrame: ((ErreurTransportCentrale) -> Void)?
 
     /// File série dédiée aux opérations réseau de la centrale.
@@ -33,6 +34,10 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     private var connexionsActives: [UUID: NWConnection] = [:]
     /// Minuteurs de délai d'inactivité (*timeout*) indexés par identifiant de connexion (`C2`, `MAC-6`).
     private var minuteursInactivite: [UUID: DispatchWorkItem] = [:]
+    /// Verrou protégeant `typesAcceptesProtege` : le vue-modèle l'écrit depuis le fil principal, la file réseau le lit.
+    private let verrouTypesAcceptes = NSLock()
+    /// Types de trames acceptés dans l'état courant. Vide par défaut : sans consigne du vue-modèle, tout est refusé.
+    private var typesAcceptesProtege: Set<TypeTrameTCP> = []
     /// Port TCP actuellement attribué à l'écouteur.
     private var portActuel: UInt16 = 0
     /// Port TCP souhaité (`.any` par défaut pour laisser macOS attribuer un port libre).
@@ -43,6 +48,11 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     /// - Parameter port: Port TCP d'écoute (`.any` par défaut).
     public init(port: NWEndpoint.Port = .any) {
         self.portSouhaite = port
+    }
+
+    public var typesAcceptes: Set<TypeTrameTCP> {
+        get { verrouTypesAcceptes.lock(); defer { verrouTypesAcceptes.unlock() }; return typesAcceptesProtege }
+        set { verrouTypesAcceptes.lock(); typesAcceptesProtege = newValue; verrouTypesAcceptes.unlock() }
     }
 
     /// Démarre le serveur TCP (`NWListener`) et publie l'annonce Bonjour `_antitracker._tcp`.
@@ -238,24 +248,62 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
                 return
             }
 
-            self.lireChargeUtile(
-                tailleAttendue: tailleChargeUtile,
+            self.lireType(
+                tailleTotale: tailleChargeUtile,
                 sur: connexion,
                 idConnexion: idConnexion
             )
         }
     }
 
-    /// Étape 2 : Lit exactement les `N` octets de la charge utile validée sous contrôle du minuteur d'inactivité,
-    /// décode l'alerte, puis relance la lecture de l'en-tête suivant.
-    private func lireChargeUtile(
-        tailleAttendue: Int,
-        sur connexion: NWConnection,
-        idConnexion: UUID
-    ) {
+    /// Étape 2 : lit l'unique octet de type, puis le valide **avant** de lire le corps : type connu, sens iPhone → Mac,
+    /// accepté dans l'état courant, taille du corps dans les bornes du type (`PROTOCOLE.md` §3.3, `D2`).
+    /// Tout échec ferme la connexion sans réponse et sans appeler CryptoKit.
+    private func lireType(tailleTotale: Int, sur connexion: NWConnection, idConnexion: UUID) {
         armerMinuteurInactivite(pour: idConnexion)
 
-        connexion.receive(minimumIncompleteLength: tailleAttendue, maximumLength: tailleAttendue) {
+        connexion.receive(minimumIncompleteLength: 1, maximumLength: 1) {
+            [weak self] donnees, _, estComplet, erreur in
+            guard let self = self else { return }
+            self.annulerMinuteurInactivite(pour: idConnexion)
+
+            if erreur != nil {
+                self.retirerConnexion(idConnexion: idConnexion)
+                return
+            }
+            guard let octets = donnees, octets.count == 1, let octetType = octets.first else {
+                self.notifierRejet(.trameTronquee(attendu: tailleTotale, recu: 0))
+                self.retirerConnexion(idConnexion: idConnexion)
+                return
+            }
+
+            let type: TypeTrameTCP
+            do {
+                type = try CadrageTrameTCP.validerType(
+                    octetType, taille: tailleTotale, typesAcceptes: self.typesAcceptes
+                )
+            } catch let erreurCadrage as ErreurTransportCentrale {
+                self.notifierRejet(erreurCadrage)
+                self.retirerConnexion(idConnexion: idConnexion)
+                return
+            } catch {
+                self.notifierRejet(.decodageEchoue)
+                self.retirerConnexion(idConnexion: idConnexion)
+                return
+            }
+            _ = estComplet
+
+            self.lireCorps(type: type, tailleCorps: tailleTotale - 1, sur: connexion, idConnexion: idConnexion)
+        }
+    }
+
+    /// Étape 3 : lit exactement `tailleCorps` octets (déjà bornés par le type) sous contrôle du minuteur d'inactivité,
+    /// transmet la trame au vue-modèle, puis relance la lecture de l'en-tête suivant.
+    /// Le corps n'est ni décodé ni authentifié ici (`MAC-8`, PR suivantes).
+    private func lireCorps(type: TypeTrameTCP, tailleCorps: Int, sur connexion: NWConnection, idConnexion: UUID) {
+        armerMinuteurInactivite(pour: idConnexion)
+
+        connexion.receive(minimumIncompleteLength: tailleCorps, maximumLength: tailleCorps) {
             [weak self] donnees, _, estComplet, erreur in
             guard let self = self else { return }
             self.annulerMinuteurInactivite(pour: idConnexion)
@@ -265,29 +313,14 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
                 return
             }
 
-            guard let chargeUtile = donnees, chargeUtile.count == tailleAttendue else {
+            guard let corps = donnees, corps.count == tailleCorps else {
                 let recu = donnees?.count ?? 0
-                self.notifierRejet(.trameTronquee(attendu: tailleAttendue, recu: recu))
+                self.notifierRejet(.trameTronquee(attendu: tailleCorps, recu: recu))
                 self.retirerConnexion(idConnexion: idConnexion)
                 return
             }
 
-            // Décodage et validation métier de l'alerte (sans ! ni try!).
-            // Note : ce décodage lit du JSON en clair, donc NON authentifié. Le ViewModel refuse ces alertes
-            // (`alerteEnClairRefusee`). Le branchement du déchiffrement AES-256-GCM sur ce flux TCP reste à faire
-            // (issue MAC-8) ; en attendant, aucune alerte reçue du réseau n'est enregistrée.
-            do {
-                let alerte = try CadrageTrameTCP.decoderAlerte(depuis: chargeUtile)
-                self.notifierAlerte(alerte)
-            } catch let erreurTransport as ErreurTransportCentrale {
-                self.notifierRejet(erreurTransport)
-                self.retirerConnexion(idConnexion: idConnexion)
-                return
-            } catch {
-                self.notifierRejet(.decodageEchoue)
-                self.retirerConnexion(idConnexion: idConnexion)
-                return
-            }
+            self.notifierTrame(type, corps)
 
             if estComplet {
                 self.retirerConnexion(idConnexion: idConnexion)
@@ -303,8 +336,8 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         surChangementEtat?(etat)
     }
 
-    private func notifierAlerte(_ alerte: Alerte) {
-        surReceptionAlerte?(alerte)
+    private func notifierTrame(_ type: TypeTrameTCP, _ corps: Data) {
+        surReceptionTrame?(type, corps)
     }
 
     private func notifierRejet(_ erreur: ErreurTransportCentrale) {

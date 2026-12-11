@@ -36,12 +36,14 @@ public enum ErreurAppairageCrypto: Error, Equatable, Sendable {
     case qrCodeTropGrand(Int)
     /// Le JSON du QR code ou du message d'appairage est malformé (`T4`).
     case formatJSONInvalide
-    /// Le libellé de version du QR code n'est pas `"antitracker-qr-v1"` (`T4`).
+    /// Le libellé de version du QR code n'est pas `"antitracker-qr-v2"` (un QR v1 est refusé, `T4`).
     case versionProtocoleInconnue(String)
     /// Le nom du service Bonjour dans le QR code est vide ou dépasse 63 caractères (`T4`).
     case nomServiceInvalide
     /// Le numéro de port TCP dans le QR code vaut 0 (`T4`).
     case portInvalide
+    /// L'adresse de l'hôte du QR code n'est pas une adresse IPv4 en notation pointée acceptable (`T4`).
+    case adresseHoteInvalide
     /// L'empreinte SHA-256 de la clé publique ne mesure pas exactement 32 octets (`T4`, `S1`).
     case tailleEmpreinteInvalide(Int)
     /// Le nonce d'appairage ne mesure pas exactement 16 octets (`T4`).
@@ -69,7 +71,7 @@ public enum ErreurAppairageCrypto: Error, Equatable, Sendable {
 /// et un nonce aléatoire de 16 octets.
 public struct ChargeUtileQRAppairage: Codable, Equatable, Sendable {
     /// Identifiant de version fixe du format de QR code pour rejeter tout QR code étranger (`T4`).
-    public static let versionAttendue = "antitracker-qr-v1"
+    public static let versionAttendue = "antitracker-qr-v2"
     /// Taille maximale autorisée pour les données brutes d'un QR code (1 024 octets, contre `T4`).
     public static let tailleMaxOctetsQR = 1_024
     /// Taille exacte d'une empreinte SHA-256 (32 octets / 256 bits).
@@ -79,10 +81,14 @@ public struct ChargeUtileQRAppairage: Codable, Equatable, Sendable {
     /// Longueur maximale d'un nom de service Bonjour (RFC 6763).
     public static let longueurMaxNomService = 63
 
-    /// Version du protocole de QR code (`"antitracker-qr-v1"`).
+    /// Version du protocole de QR code (`"antitracker-qr-v2"`).
     public let version: String
     /// Nom du service Bonjour annoncé par la centrale Mac.
     public let nomService: String
+    /// Adresse IPv4 du Mac sur le réseau du hotspot, en notation pointée (ex. `"172.20.10.3"`), v2 de `PROTOCOLE.md` §4.
+    /// Le client se connecte à `adresseHote:port` sans Bonjour. Elle ne porte aucune confiance : l'authenticité du Mac
+    /// repose sur l'empreinte de sa clé, pas sur son adresse.
+    public let adresseHote: String
     /// Port TCP d'écoute du `NWListener` sur le Mac.
     public let port: UInt16
     /// Empreinte `SHA-256` (32 octets) de la représentation brute (`rawRepresentation`) de la clé publique P-256 du Mac.
@@ -94,12 +100,14 @@ public struct ChargeUtileQRAppairage: Codable, Equatable, Sendable {
     public init(
         version: String = Self.versionAttendue,
         nomService: String,
+        adresseHote: String,
         port: UInt16,
         empreinteClePubliqueMac: Data,
         nonceAppairage: Data
     ) {
         self.version = version
         self.nomService = nomService
+        self.adresseHote = adresseHote
         self.port = port
         self.empreinteClePubliqueMac = empreinteClePubliqueMac
         self.nonceAppairage = nonceAppairage
@@ -116,6 +124,9 @@ public struct ChargeUtileQRAppairage: Codable, Equatable, Sendable {
         guard !nomNettoye.isEmpty, nomNettoye.utf8.count <= Self.longueurMaxNomService else {
             throw ErreurAppairageCrypto.nomServiceInvalide
         }
+        guard Self.estAdresseIPv4Valide(adresseHote) else {
+            throw ErreurAppairageCrypto.adresseHoteInvalide
+        }
         guard port > 0 else {
             throw ErreurAppairageCrypto.portInvalide
         }
@@ -125,6 +136,28 @@ public struct ChargeUtileQRAppairage: Codable, Equatable, Sendable {
         guard nonceAppairage.count == Self.tailleNonceAppairage else {
             throw ErreurAppairageCrypto.tailleNonceInvalide(nonceAppairage.count)
         }
+    }
+
+    /// Indique si `texte` est une adresse IPv4 stricte en notation pointée (`T4`).
+    ///
+    /// Règles : exactement 4 groupes séparés par des points, chacun de 1 à 3 chiffres ASCII, valeur de 0 à 255,
+    /// sans zéro initial superflu (`"01"` refusé, `"0"` accepté). Sont aussi refusées l'adresse `0.0.0.0` et les adresses
+    /// de diffusion ou de multidiffusion (premier groupe ≥ 224), qui ne désignent aucun Mac. Le bouclage `127.x.y.z` reste
+    /// accepté, pour les essais en local. Aucune résolution de nom : un nom d'hôte est refusé.
+    public static func estAdresseIPv4Valide(_ texte: String) -> Bool {
+        let groupes = texte.split(separator: ".", omittingEmptySubsequences: false)
+        guard groupes.count == 4 else { return false }
+        var valeurs: [Int] = []
+        for groupe in groupes {
+            let octets = Array(groupe.utf8)
+            guard (1...3).contains(octets.count),
+                  octets.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }),
+                  octets.count == 1 || octets[0] != 0x30,
+                  let valeur = Int(groupe), valeur <= 255 else { return false }
+            valeurs.append(valeur)
+        }
+        guard valeurs != [0, 0, 0, 0], valeurs[0] < 224 else { return false }
+        return true
     }
 
     /// Encode la charge utile en JSON après avoir vérifié sa validité et sa taille maximale (`<= 1 024` octets).
@@ -253,11 +286,12 @@ public protocol ServiceAppairageCryptoProtocol: AnyObject {
     ///
     /// - Parameters:
     ///   - nomService: Nom du service Bonjour de la centrale.
+    ///   - adresseHote: Adresse IPv4 du Mac sur le réseau du hotspot (notation pointée).
     ///   - port: Port TCP d'écoute (> 0).
     /// - Returns: La charge utile validée et ses octets JSON prêts pour le QR code.
     /// - Throws: `ErreurAppairageCrypto` si les paramètres sont invalides.
     @discardableResult
-    func demarrerNouvelAppairage(nomService: String, port: UInt16) throws -> (ChargeUtileQRAppairage, Data)
+    func demarrerNouvelAppairage(nomService: String, adresseHote: String, port: UInt16) throws -> (ChargeUtileQRAppairage, Data)
 
     /// Traite une demande d'appairage reçue d'un iPhone, vérifie le nonce et la signature ECDSA P-256,
     /// calcule le code court de vérification mutuelle et prépare la réponse signée du Mac.
@@ -361,6 +395,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
     @discardableResult
     public func demarrerNouvelAppairage(
         nomService: String,
+        adresseHote: String,
         port: UInt16
     ) throws -> (ChargeUtileQRAppairage, Data) {
         // Nettoyage préalable de tout état ou clé antérieure en mémoire.
@@ -379,6 +414,7 @@ public final class ServiceAppairageCrypto: ServiceAppairageCryptoProtocol {
         // 4. Construction et validation stricte de la charge utile du QR code.
         let chargeQR = ChargeUtileQRAppairage(
             nomService: nomService,
+            adresseHote: adresseHote,
             port: port,
             empreinteClePubliqueMac: empreinteMac,
             nonceAppairage: nonce

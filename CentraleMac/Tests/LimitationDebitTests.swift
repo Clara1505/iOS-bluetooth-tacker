@@ -151,7 +151,8 @@ struct LimitationDebitTests {
         let viewModel = CentraleMacViewModel(
             serviceReception: FauxServiceReceptionAlertes(),
             serviceAppairage: serviceAppairage,
-            serviceLimitationDebit: limiteur
+            serviceLimitationDebit: limiteur,
+            fournisseurAdresseHote: { "172.20.10.2" }
         )
         viewModel.genererQRCodeAppairage()
         guard case .qrCodeAffiche(let chargeQR, _) = viewModel.etatAppairage else {

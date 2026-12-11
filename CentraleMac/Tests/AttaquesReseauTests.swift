@@ -12,18 +12,20 @@ import Testing
 final class ObservateurServeur: @unchecked Sendable {
     private let verrou = NSLock()
     private var _port: UInt16 = 0
-    private var _alertes = 0
+    private var _trames: [(TypeTrameTCP, Int)] = []
     private var _rejets: [ErreurTransportCentrale] = []
 
     var port: UInt16 { verrou.lock(); defer { verrou.unlock() }; return _port }
-    var alertesRecues: Int { verrou.lock(); defer { verrou.unlock() }; return _alertes }
+    var tramesRecues: Int { verrou.lock(); defer { verrou.unlock() }; return _trames.count }
+    /// Types et tailles de corps des trames qui ont passé le cadrage, dans l'ordre d'arrivée.
+    var trames: [(type: TypeTrameTCP, tailleCorps: Int)] { verrou.lock(); defer { verrou.unlock() }; return _trames }
     var rejets: [ErreurTransportCentrale] { verrou.lock(); defer { verrou.unlock() }; return _rejets }
 
     func brancher(sur service: ServiceReceptionAlertes) {
         service.surChangementEtat = { [self] etat in
             if case .enEcoute(let p) = etat { verrou.lock(); _port = p; verrou.unlock() }
         }
-        service.surReceptionAlerte = { [self] _ in verrou.lock(); _alertes += 1; verrou.unlock() }
+        service.surReceptionTrame = { [self] type, corps in verrou.lock(); _trames.append((type, corps.count)); verrou.unlock() }
         service.surRejetTrame = { [self] erreur in verrou.lock(); _rejets.append(erreur); verrou.unlock() }
     }
 
@@ -91,12 +93,16 @@ enum TramesAttaque {
         return Data(bytes: &grand, count: 4)
     }
 
-    /// Alerte JSON valide mais en clair (non authentifiée), comme le ferait un client quelconque du réseau local.
-    static func alerteValideEnClair() throws -> Data {
-        let alerte = Alerte(niveau: .alerte, idHache: Data(repeating: 0xAB, count: 32), balayagesRefs: [UUID()])
-        let encodeur = JSONEncoder()
-        encodeur.dateEncodingStrategy = .iso8601
-        return try CadrageTrameTCP.encapsuler(try encodeur.encode(alerte))
+    /// Trame `[taille][type][corps]` construite à la main, sans passer par `CadrageTrameTCP`, pour pouvoir forger
+    /// des trames que le vrai code refuserait d'émettre (type inconnu, taille incohérente…).
+    static func trame(type: UInt8, corps: Data) -> Data {
+        entete(UInt32(corps.count + 1)) + Data([type]) + corps
+    }
+
+    /// Trame du bon format (type `0x01`, corps fictif de 100 octets), comme le ferait un client quelconque du réseau
+    /// local : le cadrage l'accepte, sa validité cryptographique n'est pas vérifiée à ce niveau.
+    static func trameDemandeAppairage() throws -> Data {
+        try CadrageTrameTCP.encapsuler(type: .demandeAppairage, corps: Data(repeating: 0x7B, count: 100))
     }
 }
 
@@ -104,8 +110,11 @@ enum TramesAttaque {
 struct AttaquesReseauTests {
 
     /// Démarre un serveur sur un port libre et attend qu'il écoute.
-    private func demarrerServeur() async throws -> (ServiceReceptionAlertes, ObservateurServeur) {
+    private func demarrerServeur(
+        typesAcceptes: Set<TypeTrameTCP> = [.demandeAppairage, .echangeECDHIPhone, .blocChiffre]
+    ) async throws -> (ServiceReceptionAlertes, ObservateurServeur) {
         let service = ServiceReceptionAlertes()
+        service.typesAcceptes = typesAcceptes
         let observateur = ObservateurServeur()
         observateur.brancher(sur: service)
         service.demarrerEcoute()
@@ -114,8 +123,8 @@ struct AttaquesReseauTests {
         return (service, observateur)
     }
 
-    @Test("RT2-15 : en-têtes de taille hostiles (0, 64 Ko + 1, 0xFFFFFFFF) : rejetés, connexion coupée, serveur toujours utilisable",
-          arguments: [UInt32(0), 65_537, 0xFFFF_FFFF, 0x8000_0000])
+    @Test("RT2-15 : en-têtes de taille hostiles (0, 1, 64 Ko + 1, 0xFFFFFFFF) : rejetés, connexion coupée, serveur toujours utilisable",
+          arguments: [UInt32(0), 1, 65_537, 0xFFFF_FFFF, 0x8000_0000])
     func enteteHostile(taille: UInt32) async throws {
         let (service, obs) = try await demarrerServeur()
         defer { service.arreterEcoute() }
@@ -130,9 +139,9 @@ struct AttaquesReseauTests {
         // Le serveur doit encore servir un client légitime juste après.
         let legitime = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { legitime.pret }
-        legitime.envoyer(try TramesAttaque.alerteValideEnClair())
-        let recu = await obs.attendre { obs.alertesRecues == 1 }
-        #expect(recu, "Après l'attaque, une alerte au bon format doit être reçue")
+        legitime.envoyer(try TramesAttaque.trameDemandeAppairage())
+        let recu = await obs.attendre { obs.tramesRecues == 1 }
+        #expect(recu, "Après l'attaque, une trame au bon format doit être reçue")
         legitime.couper()
     }
 
@@ -141,37 +150,107 @@ struct AttaquesReseauTests {
         let legitime = ClientAttaquant(port: obs.port)
         defer { legitime.couper() }
         _ = await obs.attendre { legitime.pret }
-        legitime.envoyer(try TramesAttaque.alerteValideEnClair())
-        return await obs.attendre { obs.alertesRecues >= attendus }
+        legitime.envoyer(try TramesAttaque.trameDemandeAppairage())
+        return await obs.attendre { obs.tramesRecues >= attendus }
     }
 
-    @Test("RT2-15 : trame tronquée (longueur annoncée 100, 10 octets envoyés puis fermeture) : la place est libérée")
+    @Test("RT2-15 : trame tronquée (longueur annoncée 100, type + 9 octets envoyés puis fermeture) : la place est libérée")
     func trameTronquee() async throws {
         let (service, obs) = try await demarrerServeur()
         defer { service.arreterEcoute() }
         let attaquant = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { attaquant.pret }
-        attaquant.envoyer(TramesAttaque.entete(100) + Data(repeating: 0x41, count: 10))
+        // Annonce 100 octets (type + corps) : le type est valide, puis seulement 9 octets de corps arrivent avant la coupure.
+        attaquant.envoyer(TramesAttaque.entete(100) + Data([TypeTrameTCP.demandeAppairage.rawValue]) + Data(repeating: 0x41, count: 9))
         // Laisse partir les octets avant de fermer : sinon la fermeture peut devancer l'envoi.
         try await Task.sleep(nanoseconds: 300_000_000)
         attaquant.couper()
-        #expect(await obs.attendre { obs.rejets.contains(.trameTronquee(attendu: 100, recu: 10)) })
+        #expect(await obs.attendre { obs.rejets.contains(.trameTronquee(attendu: 99, recu: 9)) })
         // La place doit se libérer sans attendre le délai de 10 s.
         #expect(try await clientLegitimeServi(obs, attendus: 1))
     }
 
-    @Test("RT2-15 : JSON malformé, y compris à la taille maximale exacte (65 536 octets) : rejeté, connexion coupée",
-          arguments: [8, 65_536])
-    func jsonMalforme(taille: Int) async throws {
-        let (service, obs) = try await demarrerServeur()
-        defer { service.arreterEcoute() }
+    /// Envoie `octets` à un serveur neuf et retourne l'observateur une fois la connexion coupée par le serveur.
+    private func envoyerEtAttendreCoupure(
+        _ octets: Data, typesAcceptes: Set<TypeTrameTCP> = [.demandeAppairage, .echangeECDHIPhone, .blocChiffre]
+    ) async throws -> (ObservateurServeur, ServiceReceptionAlertes, ClientAttaquant) {
+        let (service, obs) = try await demarrerServeur(typesAcceptes: typesAcceptes)
         let attaquant = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { attaquant.pret }
-        attaquant.envoyer(TramesAttaque.entete(UInt32(taille)) + Data(repeating: 0x7B, count: taille))
+        attaquant.envoyer(octets)
+        return (obs, service, attaquant)
+    }
+
+    @Test("PROTOCOLE §3.3 : type inconnu : connexion coupée, aucune réponse, rien transmis",
+          arguments: [UInt8(0x00), 0x06, 0x7F, 0xFF])
+    func typeInconnu(octet: UInt8) async throws {
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(
+            TramesAttaque.trame(type: octet, corps: Data(repeating: 1, count: 50)))
+        defer { service.arreterEcoute() }
         #expect(await obs.attendre { attaquant.ferme })
-        #expect(obs.rejets.contains(.decodageEchoue))
-        #expect(obs.alertesRecues == 0)
+        #expect(obs.rejets.contains(.typeInconnu(octet)))
+        #expect(obs.tramesRecues == 0)
         #expect(try await clientLegitimeServi(obs, attendus: 1))
+    }
+
+    @Test("PROTOCOLE §3.3 : type du sens Mac → iPhone (0x02, 0x04) : connexion coupée, rien transmis",
+          arguments: [TypeTrameTCP.reponseAppairage, .reponseECDHMac])
+    func typeSensInterdit(type: TypeTrameTCP) async throws {
+        // Même si l'état l'autorisait par erreur, le sens interdit prime : on met ces types dans l'ensemble accepté.
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(
+            TramesAttaque.trame(type: type.rawValue, corps: Data(repeating: 1, count: 50)),
+            typesAcceptes: Set(TypeTrameTCP.allCases))
+        defer { service.arreterEcoute() }
+        #expect(await obs.attendre { attaquant.ferme })
+        #expect(obs.rejets.contains(.typeSensInterdit(type)))
+        #expect(obs.tramesRecues == 0)
+    }
+
+    @Test("PROTOCOLE §3.3 et §5 : type hors séquence pour l'état courant : connexion coupée, rien transmis",
+          arguments: [TypeTrameTCP.echangeECDHIPhone, .blocChiffre])
+    func typeHorsSequence(type: TypeTrameTCP) async throws {
+        // État « QR affiché » : seul 0x01 est accepté.
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(
+            TramesAttaque.trame(type: type.rawValue, corps: Data(repeating: 1, count: 100)),
+            typesAcceptes: [.demandeAppairage])
+        defer { service.arreterEcoute() }
+        #expect(await obs.attendre { attaquant.ferme })
+        #expect(obs.rejets.contains(.typeHorsSequence(type)))
+        #expect(obs.tramesRecues == 0)
+    }
+
+    @Test("PROTOCOLE §5 : en attente de confirmation (aucun type accepté), même 0x01 est refusé")
+    func aucunTypeAccepte() async throws {
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(
+            try TramesAttaque.trameDemandeAppairage(), typesAcceptes: [])
+        defer { service.arreterEcoute() }
+        #expect(await obs.attendre { attaquant.ferme })
+        #expect(obs.rejets.contains(.typeHorsSequence(.demandeAppairage)))
+        #expect(obs.tramesRecues == 0)
+    }
+
+    @Test("PROTOCOLE §3.2 : corps hors des bornes du type (JSON > 1 024, bloc chiffré < 29) : coupé avant lecture du corps",
+          arguments: [(TypeTrameTCP.demandeAppairage, 1_025), (.echangeECDHIPhone, 65_535), (.blocChiffre, 28), (.blocChiffre, 1)])
+    func corpsHorsBornes(type: TypeTrameTCP, tailleCorps: Int) async throws {
+        // On n'envoie que l'en-tête et le type : le serveur doit refuser sans attendre le corps annoncé.
+        let enteteEtType = TramesAttaque.entete(UInt32(tailleCorps + 1)) + Data([type.rawValue])
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(enteteEtType)
+        defer { service.arreterEcoute() }
+        #expect(await obs.attendre { attaquant.ferme })
+        #expect(obs.rejets.contains(.corpsHorsBornes(type: type, tailleCorps: tailleCorps)))
+        #expect(obs.tramesRecues == 0)
+    }
+
+    @Test("PROTOCOLE §3.2 : corps aux bornes exactes (JSON 1 024, bloc chiffré 29 et 65 535) : transmis",
+          arguments: [(TypeTrameTCP.demandeAppairage, 1_024), (.echangeECDHIPhone, 1), (.blocChiffre, 29), (.blocChiffre, 65_535)])
+    func corpsAuxBornes(type: TypeTrameTCP, tailleCorps: Int) async throws {
+        let (obs, service, attaquant) = try await envoyerEtAttendreCoupure(
+            TramesAttaque.trame(type: type.rawValue, corps: Data(repeating: 0x5A, count: tailleCorps)))
+        defer { service.arreterEcoute(); attaquant.couper() }
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
+        #expect(obs.trames.first?.type == type)
+        #expect(obs.trames.first?.tailleCorps == tailleCorps)
+        #expect(obs.rejets.isEmpty)
     }
 
     @Test("RT2-10/RT2-16 : un second client est refusé tant que le premier est connecté ; il est servi après son départ")
@@ -227,7 +306,7 @@ struct AttaquesReseauTests {
         defer { service.arreterEcoute() }
         let accapareur = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { accapareur.pret }
-        let trame = try TramesAttaque.alerteValideEnClair()
+        let trame = try TramesAttaque.trameDemandeAppairage()
         // 3 trames espacées de 4 s : 12 s au total, au-delà des 10 s accordées à une connexion sans échange valide.
         for _ in 0..<3 {
             accapareur.envoyer(trame)

@@ -19,6 +19,7 @@ struct CanalChiffreTests {
         let serviceAppairage = ServiceAppairageCrypto()
         let (chargeQR, _) = try serviceAppairage.demarrerNouvelAppairage(
             nomService: "CentraleAntiTraceur",
+            adresseHote: "172.20.10.2",
             port: 54321
         )
 

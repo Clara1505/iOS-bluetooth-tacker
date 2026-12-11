@@ -39,6 +39,7 @@ struct AppairageQRTests {
         // 1. Le Mac génère sa clé d'identité en RAM et son QR code
         let (_, donneesQR) = try serviceMac.demarrerNouvelAppairage(
             nomService: "CentraleAntiTraceur",
+            adresseHote: "172.20.10.2",
             port: 54321
         )
 
@@ -87,6 +88,7 @@ struct AppairageQRTests {
         let serviceVraiMac = ServiceAppairageCrypto()
         let (chargeQRVraiMac, _) = try serviceVraiMac.demarrerNouvelAppairage(
             nomService: "CentraleAntiTraceur",
+            adresseHote: "172.20.10.2",
             port: 54321
         )
 
@@ -123,6 +125,7 @@ struct AppairageQRTests {
         let serviceMac = ServiceAppairageCrypto()
         let (chargeQR, _) = try serviceMac.demarrerNouvelAppairage(
             nomService: "CentraleAntiTraceur",
+            adresseHote: "172.20.10.2",
             port: 54321
         )
 
@@ -187,6 +190,7 @@ struct AppairageQRTests {
         let mauvaiseVersion = ChargeUtileQRAppairage(
             version: "autre-app-v9",
             nomService: "Centrale",
+            adresseHote: "172.20.10.2",
             port: 54321,
             empreinteClePubliqueMac: empreinteValide,
             nonceAppairage: nonceValide
@@ -198,6 +202,7 @@ struct AppairageQRTests {
         // Port 0
         let portZero = ChargeUtileQRAppairage(
             nomService: "Centrale",
+            adresseHote: "172.20.10.2",
             port: 0,
             empreinteClePubliqueMac: empreinteValide,
             nonceAppairage: nonceValide
@@ -209,6 +214,7 @@ struct AppairageQRTests {
         // Empreinte tronquée (10 octets au lieu de 32)
         let empreinteCourte = ChargeUtileQRAppairage(
             nomService: "Centrale",
+            adresseHote: "172.20.10.2",
             port: 54321,
             empreinteClePubliqueMac: Data(repeating: 0xAA, count: 10),
             nonceAppairage: nonceValide
@@ -220,6 +226,7 @@ struct AppairageQRTests {
         // Nonce trop court (8 octets au lieu de 16)
         let nonceCourt = ChargeUtileQRAppairage(
             nomService: "Centrale",
+            adresseHote: "172.20.10.2",
             port: 54321,
             empreinteClePubliqueMac: empreinteValide,
             nonceAppairage: Data(repeating: 0xBB, count: 8)
@@ -237,10 +244,11 @@ struct AppairageQRTests {
         let serviceAppairage = ServiceAppairageCrypto()
         let viewModel = CentraleMacViewModel(
             serviceReception: fauxServiceReseau,
-            serviceAppairage: serviceAppairage
+            serviceAppairage: serviceAppairage,
+            fournisseurAdresseHote: { "172.20.10.2" }
         )
 
-        // 1. Génération du QR code via le ViewModel
+ // 1. Génération du QR code via le ViewModel
         viewModel.genererQRCodeAppairage()
         guard case .qrCodeAffiche(let chargeQR, _) = viewModel.etatAppairage else {
             Issue.record("Le QR code devrait être affiché")
