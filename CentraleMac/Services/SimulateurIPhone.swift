@@ -4,7 +4,7 @@ import Network
 import CryptoKit
 
 /// Erreurs du simulateur d'iPhone (client de démonstration).
-public enum ErreurSimulateurIPhone: Error, Equatable {
+public enum ErreurSimulateurIPhone: Error, Equatable, CustomStringConvertible {
     /// La connexion TCP vers la centrale n'a pas pu être établie.
     case connexionImpossible
     /// La connexion a été coupée par la centrale (par exemple après 10 s sans trame authentifiée).
@@ -15,6 +15,22 @@ public enum ErreurSimulateurIPhone: Error, Equatable {
     case verificationEchouee
     /// Une étape a été demandée dans le mauvais ordre (par exemple le canal avant l'appairage).
     case etapeHorsSequence
+
+    /// Message en français pour le terminal de la démonstration (pas de clé ni de donnée sensible).
+    public var description: String {
+        switch self {
+        case .connexionImpossible:
+            return "aucune centrale n'écoute à l'adresse et au port du QR. Dans la centrale, cliquer sur « Démarrer » (automatique avec --demo), puis régénérer le QR code, et relancer le simulateur."
+        case .connexionCoupee:
+            return "la centrale a coupé la connexion (10 s sans trame valide, ou trame refusée)."
+        case .reponseInvalide:
+            return "réponse de la centrale illisible ou hors format."
+        case .verificationEchouee:
+            return "la vérification cryptographique a échoué (QR expiré ou différent ?)."
+        case .etapeHorsSequence:
+            return "étape demandée dans le mauvais ordre."
+        }
+    }
 }
 
 /// Reprend une continuation au plus une fois (l'état de la connexion peut changer plusieurs fois).

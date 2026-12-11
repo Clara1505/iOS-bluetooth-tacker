@@ -19,6 +19,9 @@ struct CentraleMacApplication: App {
         // Sans cet argument, la centrale n'écrit rien sur le disque (MAC-7).
         if CommandLine.arguments.contains("--demo") {
             viewModel.exportQRDemo = ExportQRDemo()
+            // La centrale écoute dès le lancement : le QR affiché porte alors le bon port (sinon il porte un port par défaut
+            // sur lequel personne n'écoute, et le simulateur ne peut pas se connecter).
+            viewModel.demarrerCentrale()
         }
         return viewModel
     }()

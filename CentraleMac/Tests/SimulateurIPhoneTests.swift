@@ -128,6 +128,15 @@ struct SimulateurIPhoneTests {
         #expect(!simulateur.connexionOuverte)
     }
 
+    @Test("Messages d'erreur du simulateur : en français, avec la marche à suivre pour une centrale non démarrée")
+    func messagesDErreur() {
+        #expect(ErreurSimulateurIPhone.connexionImpossible.description.contains("Démarrer"))
+        #expect(ErreurSimulateurIPhone.connexionImpossible.description.contains("régénérer le QR"))
+        for erreur in [ErreurSimulateurIPhone.connexionCoupee, .reponseInvalide, .verificationEchouee, .etapeHorsSequence] {
+            #expect(!erreur.description.isEmpty)
+        }
+    }
+
     @Test("Simulateur : une alerte critique est refusée par la centrale, qui coupe la connexion")
     func simulateurCritiqueRefuse() async throws {
         let (service, viewModel, export) = try await demarrer()
