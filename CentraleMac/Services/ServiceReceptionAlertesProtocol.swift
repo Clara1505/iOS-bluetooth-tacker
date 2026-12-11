@@ -38,8 +38,13 @@ public enum ErreurTransportCentrale: Error, Equatable, Sendable {
     case typeHorsSequence(TypeTrameTCP)
     /// La taille du corps sort des bornes du type : refusée avant de lire le corps (`PROTOCOLE.md` §3.2, `D2`).
     case corpsHorsBornes(type: TypeTrameTCP, tailleCorps: Int)
-    /// La connexion cliente est restée silencieuse au-delà du délai maximal autorisé (`MAC-6`, `C2`, menace `D2`).
+    /// La connexion n'a pas envoyé de trame valide à temps, ou n'a pas été réarmée par une trame authentifiée
+    /// (`PROTOCOLE.md` §9, `MAC-6`, `C2`, menace `D2`, correction de RT4-F4).
     case delaiInactiviteDepasse
+    /// Le vue-modèle a refusé la trame (verdict `refusee`) : la connexion est coupée (`PROTOCOLE.md` §9).
+    case trameRefusee
+    /// Une même connexion a dépassé le nombre de trames autorisé par fenêtre de débit : elle est coupée (`D2`).
+    case debitConnexionDepasse
     /// Le message a été rejeté par le filtre rapide ou le limiteur de débit (`MAC-6`, menaces `D2`, `E2`).
     case rejeteParLimiteurDebit(DecisionFiltrageRapide)
 }
@@ -210,6 +215,17 @@ public enum CadrageTrameTCP {
     }
 }
 
+/// Verdict rendu par le vue-modèle au service réseau sur une trame reçue (`PROTOCOLE.md` §9).
+///
+/// Le service en tire l'état de chaque connexion : une trame de type `0x03` ou `0x05` **acceptée** authentifie la
+/// connexion ; une trame **refusée** la coupe.
+public enum VerdictTrame: Equatable, Sendable {
+    /// La trame est valide (et authentifiée si elle est de type `0x03` ou `0x05`).
+    case acceptee
+    /// La trame est refusée : la connexion est fermée.
+    case refusee
+}
+
 /// Contrat abstrait du service de réception d'alertes côté Mac.
 ///
 /// Conformément à `CLAUDE.md` (§7), chaque service est placé derrière un `protocol` afin de permettre
@@ -219,7 +235,11 @@ public protocol ServiceReceptionAlertesProtocol: AnyObject {
     var surChangementEtat: ((EtatServeurCentrale) -> Void)? { get set }
     /// Appelé quand une trame a passé le cadrage : taille, type connu, sens, séquence et bornes du corps.
     /// Le corps n'est ni décodé ni authentifié à ce stade : c'est au vue-modèle et aux services crypto de le faire.
-    var surReceptionTrame: ((TypeTrameTCP, Data) -> Void)? { get set }
+    ///
+    /// Le récepteur **doit** appeler `verdict` une fois la trame traitée (depuis n'importe quel fil) : le service ne lit
+    /// pas la trame suivante de cette connexion avant (`PROTOCOLE.md` §9). `acceptee` = trame valide ; `refusee` = la
+    /// connexion est coupée. Sans récepteur, la trame est refusée (échec en sécurité).
+    var surReceptionTrame: ((TypeTrameTCP, Data, @escaping (VerdictTrame) -> Void) -> Void)? { get set }
     /// Types de trames que l'état courant autorise (`TypeTrameTCP.typesAcceptes`). Vide = tout est refusé.
     /// Le vue-modèle le met à jour à chaque changement d'état ; le service le lit sur sa file réseau.
     var typesAcceptes: Set<TypeTrameTCP> { get set }
