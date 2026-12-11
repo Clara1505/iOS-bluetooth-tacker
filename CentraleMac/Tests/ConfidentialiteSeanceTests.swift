@@ -72,7 +72,8 @@ struct ConfidentialiteSeanceTests {
             serviceReception: fauxReseau,
             serviceAppairage: serviceAppairage,
             serviceCanalChiffre: serviceCanal,
-            serviceEvenementsSignes: serviceEvenements
+            serviceEvenementsSignes: serviceEvenements,
+            fournisseurAdresseHote: { "172.20.10.2" }
         )
         viewModel.demarrerCentrale()
 

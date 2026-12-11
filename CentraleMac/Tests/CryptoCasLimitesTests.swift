@@ -19,7 +19,7 @@ struct CryptoCasLimitesTests {
     /// Appairage MAC-2 complet entre un faux iPhone (clé en mémoire) et un service Mac.
     private func appairer() throws -> (service: ServiceAppairageCrypto, clePriveeIPhone: P256.Signing.PrivateKey, charge: ChargeUtileQRAppairage) {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let clePriveeIPhone = P256.Signing.PrivateKey()
         let demande = try Self.creerDemande(clePriveeIPhone: clePriveeIPhone, charge: charge)
         _ = try service.traiterDemandeAppairageIPhone(demande)
@@ -108,7 +108,7 @@ struct CryptoCasLimitesTests {
           arguments: [0, 63, 65])
     func appairageCleDeMauvaiseTaille(taille: Int) throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let valide = try Self.creerDemande(clePriveeIPhone: P256.Signing.PrivateKey(), charge: charge)
         let demande = DemandeAppairageIPhone(
             clePubliqueIPhoneBrute: Data(repeating: 0x01, count: taille),
@@ -124,7 +124,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre S1 : 64 octets nuls (pas un point de la courbe P-256) sont refusés, quelle que soit l'erreur levée")
     func appairagePointHorsCourbe() throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let valide = try Self.creerDemande(clePriveeIPhone: P256.Signing.PrivateKey(), charge: charge)
         let demande = DemandeAppairageIPhone(
             clePubliqueIPhoneBrute: Data(repeating: 0x00, count: 64),
@@ -143,7 +143,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre S2 : une signature de preuve tronquée ou vide est refusée sans plantage", arguments: [0, 1, 63, 65])
     func appairageSignatureDeMauvaiseTaille(taille: Int) throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let cle = P256.Signing.PrivateKey()
         let demande = DemandeAppairageIPhone(
             clePubliqueIPhoneBrute: cle.publicKey.rawRepresentation,
@@ -159,7 +159,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre T2/S1 : une demande avec un autre nonce que celui du QR code est refusée")
     func appairageNonceDifferent() throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let cle = P256.Signing.PrivateKey()
         let autreNonce = Data(repeating: 0xEE, count: ChargeUtileQRAppairage.tailleNonceAppairage)
         let demande = DemandeAppairageIPhone(
@@ -202,7 +202,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre E2 : confirmer l'empreinte sans demande d'appairage préalable est refusé")
     func appairageConfirmationSansDemande() throws {
         let service = ServiceAppairageCrypto()
-        _ = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        _ = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         #expect(throws: ErreurAppairageCrypto.etatAppairageInvalide) {
             try service.confirmerEmpreinteParUtilisateur()
         }
@@ -212,9 +212,9 @@ struct CryptoCasLimitesTests {
     @Test("Contre T2 : régénérer le QR code invalide l'ancienne demande (ancien nonce)")
     func appairageAncienQRInvalide() throws {
         let service = ServiceAppairageCrypto()
-        let (ancienneCharge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (ancienneCharge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let ancienneDemande = try Self.creerDemande(clePriveeIPhone: P256.Signing.PrivateKey(), charge: ancienneCharge)
-        _ = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        _ = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         #expect(throws: (any Error).self) {
             _ = try service.traiterDemandeAppairageIPhone(ancienneDemande)
         }
@@ -224,7 +224,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre D2/E2 : une demande d'appairage invalide ne doit pas détruire le QR code en cours (RT4-F2)")
     func demandeInvalideNeDetruitPasLeQR() throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let cleIPhone = P256.Signing.PrivateKey()
 
         // Un attaquant qui connaît l'adresse et le port envoie une demande dont la signature est quelconque
@@ -257,7 +257,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre D2/E2 (RT4-F2) : 100 demandes invalides de natures différentes ne détruisent pas le QR ; la demande valide passe ensuite")
     func rafaleDeDemandesInvalidesNeDetruitPasLeQR() throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let cleIPhone = P256.Signing.PrivateKey()
         let cleBrute = cleIPhone.publicKey.rawRepresentation
         let attaques: [DemandeAppairageIPhone] = [
@@ -279,7 +279,7 @@ struct CryptoCasLimitesTests {
     @Test("Contre S1 : un QR déjà utilisé ne peut pas servir deux fois (la demande valide est rejouée avant puis après confirmation)")
     func qrDejaUtiliseNeServiraPasDeuxFois() throws {
         let service = ServiceAppairageCrypto()
-        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (charge, _) = try service.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let cleIPhone = P256.Signing.PrivateKey()
         let valide = try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: charge)
         _ = try service.traiterDemandeAppairageIPhone(valide)
@@ -306,7 +306,7 @@ struct CryptoCasLimitesTests {
 
         // À 600 s pile : accepté, même après des demandes invalides.
         let serviceA = ServiceAppairageCrypto(horloge: { horloge.maintenant }, dureeValiditeQRSecondes: 600)
-        let (chargeA, _) = try serviceA.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (chargeA, _) = try serviceA.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         let invalide = DemandeAppairageIPhone(
             clePubliqueIPhoneBrute: cleIPhone.publicKey.rawRepresentation,
             nonceAppairage: chargeA.nonceAppairage,
@@ -319,7 +319,7 @@ struct CryptoCasLimitesTests {
         // À 600,001 s : refusé, QR expiré, état « rejeté ».
         horloge.maintenant = Date(timeIntervalSince1970: 1_800_000_000)
         let serviceB = ServiceAppairageCrypto(horloge: { horloge.maintenant }, dureeValiditeQRSecondes: 600)
-        let (chargeB, _) = try serviceB.demarrerNouvelAppairage(nomService: "CentraleTest", port: 4242)
+        let (chargeB, _) = try serviceB.demarrerNouvelAppairage(nomService: "CentraleTest", adresseHote: "172.20.10.2", port: 4242)
         horloge.maintenant = horloge.maintenant.addingTimeInterval(600.001)
         #expect(throws: ErreurAppairageCrypto.qrCodeExpire) {
             _ = try serviceB.traiterDemandeAppairageIPhone(try Self.creerDemande(clePriveeIPhone: cleIPhone, charge: chargeB))

@@ -37,9 +37,13 @@ public final class CentraleMacViewModel {
     /// État courant du serveur de réception TCP.
     public private(set) var etatServeur: EtatServeurCentrale = .arrete
     /// État courant de l'appairage par QR code et de la vérification d'empreinte (`MAC-2`).
-    public private(set) var etatAppairage: EtatAppairageMac = .nonAppaire
+    public private(set) var etatAppairage: EtatAppairageMac = .nonAppaire {
+        didSet { synchroniserTypesAcceptes() }
+    }
     /// État courant du canal chiffré ECDH + HKDF + AES-256-GCM (`MAC-3`).
-    public private(set) var etatCanalChiffre: EtatCanalChiffreMac = .ferme
+    public private(set) var etatCanalChiffre: EtatCanalChiffreMac = .ferme {
+        didSet { synchroniserTypesAcceptes() }
+    }
     /// Dernier compteur anti-rejeu accepté pour un événement signé (`MAC-4`).
     public private(set) var dernierCompteurAntiRejeu: UInt64 = 0
     /// Nombre d'entrées actuellement chiffrées dans le coffre d'historique en mémoire (`MAC-5`).
@@ -90,6 +94,8 @@ public final class CentraleMacViewModel {
     private let serviceHistoriqueChiffre: ServiceHistoriqueChiffreCryptoProtocol
     /// Service de rejet rapide des messages non authentifiés et de limitation de débit (`MAC-6`).
     private let serviceLimitationDebit: ServiceLimitationDebitProtocol
+    /// Donne l'adresse IPv4 du Mac à écrire dans le QR code (injectable pour les tests ; `nil` = aucun réseau).
+    private let fournisseurAdresseHote: () -> String?
 
     /// Initialise le Vue-Modèle avec les services de réception, d'appairage, de canal chiffré,
     /// de vérification d'événements signés, de coffre d'historique chiffré et de limitation de débit.
@@ -99,8 +105,10 @@ public final class CentraleMacViewModel {
         serviceCanalChiffre: ServiceCanalChiffreCryptoProtocol? = nil,
         serviceEvenementsSignes: ServiceEvenementsSignesCryptoProtocol? = nil,
         serviceHistoriqueChiffre: ServiceHistoriqueChiffreCryptoProtocol = ServiceHistoriqueChiffreCrypto(),
-        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit()
+        serviceLimitationDebit: ServiceLimitationDebitProtocol = ServiceLimitationDebit(),
+        fournisseurAdresseHote: @escaping () -> String? = { AdresseReseauLocale.adresseIPv4Principale() }
     ) {
+        self.fournisseurAdresseHote = fournisseurAdresseHote
         self.serviceReception = serviceReception
         self.serviceAppairage = serviceAppairage
         let canal = serviceCanalChiffre ?? ServiceCanalChiffreCrypto(serviceAppairage: serviceAppairage)
@@ -149,9 +157,15 @@ public final class CentraleMacViewModel {
         etatCanalChiffre = serviceCanalChiffre.etat
 
         let port = portEcouteActif ?? Self.portParDefautQR
+        // Sans adresse réseau, le QR v2 ne peut pas être produit : on échoue en sécurité, sans adresse inventée.
+        guard let adresseHote = fournisseurAdresseHote() else {
+            etatAppairage = .rejete(raison: "Aucune adresse réseau : connectez le Mac au hotspot de l'iPhone.")
+            return
+        }
         do {
             _ = try serviceAppairage.demarrerNouvelAppairage(
                 nomService: "CentraleAntiTraceur",
+                adresseHote: adresseHote,
                 port: port
             )
             etatAppairage = serviceAppairage.etat
@@ -411,17 +425,10 @@ public final class CentraleMacViewModel {
             }
         }
 
-        // Chemin en clair coupé (revue d'Aida sur la PR MAC-3, menaces S2 et T1) : une alerte JSON reçue
-        // par TCP n'est ni chiffrée ni authentifiée, donc elle n'est JAMAIS enregistrée (échec en sécurité).
-        // Seul le chemin `recevoirEvenementSigneEtChiffre` (AES-GCM + signature ECDSA + anti-rejeu) alimente l'historique.
-        // L'alerte reçue est ignorée volontairement (`_`) : on compte seulement le rejet, sans la conserver.
-        serviceReception.surReceptionAlerte = { [weak self] _ in
-            guard let self = self else { return }
-            self.executerSurFilPrincipal {
-                self.nombreTramesRejetees += 1
-                self.derniereErreurTransport = .alerteEnClairRefusee
-            }
-        }
+        // Les trames acceptées par le cadrage (`surReceptionTrame`) ne sont pas encore branchées sur l'appairage ni sur
+        // le canal chiffré : c'est la PR D de MAC-8. En attendant, aucune trame reçue n'est enregistrée (échec en sécurité).
+        // Le service ne reçoit que les types autorisés par l'état courant (voir `synchroniserTypesAcceptes`).
+        synchroniserTypesAcceptes()
 
         serviceReception.surRejetTrame = { [weak self] erreur in
             guard let self = self else { return }
@@ -430,6 +437,12 @@ public final class CentraleMacViewModel {
                 self.derniereErreurTransport = erreur
             }
         }
+    }
+
+    /// Donne au service réseau la liste des types de trames autorisés par l'état d'appairage et de canal
+    /// (`PROTOCOLE.md` §5). Appelé à chaque changement de l'un des deux états : le service refuse le reste avant CryptoKit.
+    private func synchroniserTypesAcceptes() {
+        serviceReception.typesAcceptes = TypeTrameTCP.typesAcceptes(appairage: etatAppairage, canal: etatCanalChiffre)
     }
 
     /// Exécute la mise à jour d'état directement si l'appel est déjà sur le thread principal (ex. tests unitaires),

@@ -114,7 +114,7 @@ public struct CentraleMacView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Scannez ce QR code avec l'iPhone capteur", systemImage: "camera.viewfinder")
                             .font(.subheadline.bold())
-                        Text("Service : \(chargeQR.nomService) (port \(chargeQR.port))")
+                        Text("Service : \(chargeQR.nomService) (\(chargeQR.adresseHote):\(chargeQR.port))")
                             .font(.caption.monospaced())
                         let empreinteMacCourte = chargeQR.empreinteClePubliqueMac.prefix(4)
                             .map { String(format: "%02X", $0) }.joined()

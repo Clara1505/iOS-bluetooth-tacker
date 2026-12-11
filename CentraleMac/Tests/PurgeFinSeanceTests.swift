@@ -32,7 +32,8 @@ struct PurgeFinSeanceTests {
             serviceReception: fauxReseau,
             serviceAppairage: serviceAppairage,
             serviceCanalChiffre: serviceCanal,
-            serviceEvenementsSignes: serviceEvenements
+            serviceEvenementsSignes: serviceEvenements,
+            fournisseurAdresseHote: { "172.20.10.2" }
         )
 
         // 1. Démarrage du serveur TCP (MAC-1)
