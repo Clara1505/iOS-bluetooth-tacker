@@ -431,9 +431,13 @@ public final class CentraleMacViewModel {
             }
         }
 
-        // Les trames acceptées par le cadrage (`surReceptionTrame`) ne sont pas encore branchées sur l'appairage ni sur
-        // le canal chiffré : c'est la PR D de MAC-8. En attendant, aucune trame reçue n'est enregistrée (échec en sécurité).
-        // Le service ne reçoit que les types autorisés par l'état courant (voir `synchroniserTypesAcceptes`).
+        // Les trames acceptées par le cadrage ne sont pas encore branchées sur l'appairage ni sur le canal chiffré :
+        // c'est la PR D de MAC-8. En attendant, le vue-modèle REFUSE toute trame (verdict `refusee`, la connexion est
+        // coupée) : rien n'est enregistré, échec en sécurité. Le service ne reçoit que les types autorisés par l'état
+        // courant (voir `synchroniserTypesAcceptes`).
+        serviceReception.surReceptionTrame = { _, _, verdict in
+            verdict(.refusee)
+        }
         synchroniserTypesAcceptes()
 
         serviceReception.surRejetTrame = { [weak self] erreur in

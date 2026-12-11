@@ -9,7 +9,7 @@ import Testing
 /// par un faux dans les tests unitaires.
 final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     var surChangementEtat: ((EtatServeurCentrale) -> Void)?
-    var surReceptionTrame: ((TypeTrameTCP, Data) -> Void)?
+    var surReceptionTrame: ((TypeTrameTCP, Data, @escaping (VerdictTrame) -> Void) -> Void)?
     var typesAcceptes: Set<TypeTrameTCP> = []
     var surRejetTrame: ((ErreurTransportCentrale) -> Void)?
 
@@ -26,9 +26,13 @@ final class FauxServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         surChangementEtat?(.arrete)
     }
 
-    /// Simule la réception d'une trame qui a passé le cadrage.
-    func simulerTrameRecue(_ type: TypeTrameTCP, corps: Data) {
-        surReceptionTrame?(type, corps)
+    /// Simule la réception d'une trame qui a passé le cadrage et retourne le verdict rendu par le vue-modèle
+    /// (`nil` si aucun récepteur n'est branché ou si le verdict n'est pas rendu tout de suite).
+    @discardableResult
+    func simulerTrameRecue(_ type: TypeTrameTCP, corps: Data) -> VerdictTrame? {
+        var verdictRendu: VerdictTrame?
+        surReceptionTrame?(type, corps) { verdictRendu = $0 }
+        return verdictRendu
     }
 
     /// Simule le rejet en sécurité d'une trame réseau malformée ou surdimensionnée.
@@ -198,7 +202,10 @@ struct CentraleMacTests {
         let viewModel = CentraleMacViewModel(serviceReception: fauxService)
         viewModel.demarrerCentrale()
 
-        fauxService.simulerTrameRecue(.blocChiffre, corps: Data(repeating: 0x66, count: 100))
+        // Tant que le câblage n'est pas fait (PR D), le vue-modèle refuse toute trame : la connexion serait coupée.
+        for type in [TypeTrameTCP.demandeAppairage, .echangeECDHIPhone, .blocChiffre] {
+            #expect(fauxService.simulerTrameRecue(type, corps: Data(repeating: 0x66, count: 100)) == .refusee)
+        }
 
         #expect(viewModel.alertesRecues.isEmpty)
         #expect(viewModel.nombreEntreesHistoriqueChiffre == 0)

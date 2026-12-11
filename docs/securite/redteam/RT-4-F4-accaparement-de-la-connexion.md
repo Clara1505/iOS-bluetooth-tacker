@@ -9,7 +9,7 @@
 | Menaces STRIDE | D2 ; proche de S1 et E2 |
 | Composant | `ServiceReceptionAlertes` (MAC-1, MAC-6) : plafond d'une connexion et délai d'inactivité de 10 s |
 | Découverte | Test avec un **vrai client TCP** sur la boucle locale (127.0.0.1) contre le vrai serveur, le 09/12/2026 (`AttaquesReseauTests`, branche `test/RT-4-attaques-reseau`). **Reproduit** sur le Mac de Clara (macOS 14.8.9), pas sur le hotspot du groupe ni avec un iPhone. |
-| Statut | **Exploitable dès aujourd'hui** sur le serveur TCP (contrairement à RT4-F1 à F3, latentes). Non corrigé. |
+| Statut | Corrigé dans la branche `sec/MAC-8-connexions-f4-critique` (PR C de MAC-8), **en attente de relecture d'Aida**. Le test `accaparementDeLaPlace` n'est plus en `withKnownIssue`. **Limite restante** : deux connexions silencieuses occupent les deux places jusqu'à leur échéance (10 s) et un attaquant peut les renouveler en boucle ; l'éviction de la plus ancienne connexion non authentifiée est proposée à Aida, non codée. |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2 (il faut être sur le réseau local ; le port est dans le QR et le service est annoncé par Bonjour), impact 2 (la centrale ne reçoit plus rien de l'iPhone tant que l'attaquant reste connecté ; aucune fuite) : **4, Moyen**. Estimation à confirmer avec Aida. |
 
 ## Description

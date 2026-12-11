@@ -13,6 +13,11 @@ final class ObservateurServeur: @unchecked Sendable {
     private let verrou = NSLock()
     private var _port: UInt16 = 0
     private var _trames: [(TypeTrameTCP, Int)] = []
+    private var _verdictsEnAttente: [(VerdictTrame) -> Void] = []
+    /// Verdict rendu selon le type de la trame (par défaut : tout est accepté). À régler avant de brancher le service.
+    var verdictPour: @Sendable (TypeTrameTCP) -> VerdictTrame = { _ in .acceptee }
+    /// Si vrai, les verdicts ne sont pas rendus tout de suite : ils attendent `libererVerdicts()`.
+    var suspendreLesVerdicts = false
     private var _rejets: [ErreurTransportCentrale] = []
 
     var port: UInt16 { verrou.lock(); defer { verrou.unlock() }; return _port }
@@ -21,12 +26,30 @@ final class ObservateurServeur: @unchecked Sendable {
     var trames: [(type: TypeTrameTCP, tailleCorps: Int)] { verrou.lock(); defer { verrou.unlock() }; return _trames }
     var rejets: [ErreurTransportCentrale] { verrou.lock(); defer { verrou.unlock() }; return _rejets }
 
+    func enregistrerPort(_ etat: EtatServeurCentrale) {
+        if case .enEcoute(let p) = etat { verrou.lock(); _port = p; verrou.unlock() }
+    }
+    func enregistrerRejet(_ erreur: ErreurTransportCentrale) { verrou.lock(); _rejets.append(erreur); verrou.unlock() }
+
     func brancher(sur service: ServiceReceptionAlertes) {
         service.surChangementEtat = { [self] etat in
-            if case .enEcoute(let p) = etat { verrou.lock(); _port = p; verrou.unlock() }
+            enregistrerPort(etat)
         }
-        service.surReceptionTrame = { [self] type, corps in verrou.lock(); _trames.append((type, corps.count)); verrou.unlock() }
+        service.surReceptionTrame = { [self] type, corps, verdict in
+            verrou.lock()
+            _trames.append((type, corps.count))
+            let suspendre = suspendreLesVerdicts
+            if suspendre { _verdictsEnAttente.append(verdict) }
+            verrou.unlock()
+            if !suspendre { verdict(verdictPour(type)) }
+        }
         service.surRejetTrame = { [self] erreur in verrou.lock(); _rejets.append(erreur); verrou.unlock() }
+    }
+
+    /// Rend, en `acceptee`, tous les verdicts suspendus.
+    func libererVerdicts() {
+        verrou.lock(); let enAttente = _verdictsEnAttente; _verdictsEnAttente = []; suspendreLesVerdicts = false; verrou.unlock()
+        for verdict in enAttente { verdict(.acceptee) }
     }
 
     /// Attend (au plus `delai` s) qu'une condition soit vraie ; retourne son dernier résultat.
@@ -111,11 +134,20 @@ struct AttaquesReseauTests {
 
     /// Démarre un serveur sur un port libre et attend qu'il écoute.
     private func demarrerServeur(
-        typesAcceptes: Set<TypeTrameTCP> = [.demandeAppairage, .echangeECDHIPhone, .blocChiffre]
+        typesAcceptes: Set<TypeTrameTCP> = [.demandeAppairage, .echangeECDHIPhone, .blocChiffre],
+        delaiInactiviteSecondes: TimeInterval = ServiceReceptionAlertes.delaiMaxInactiviteSecondes,
+        nombreMaxTramesParFenetre: Int = ServiceReceptionAlertes.nombreMaxTramesParFenetreParDefaut,
+        dureeFenetreDebitSecondes: TimeInterval = ServiceReceptionAlertes.dureeFenetreDebitSecondesParDefaut,
+        reglerObservateur: (ObservateurServeur) -> Void = { _ in }
     ) async throws -> (ServiceReceptionAlertes, ObservateurServeur) {
-        let service = ServiceReceptionAlertes()
+        let service = ServiceReceptionAlertes(
+            delaiInactiviteSecondes: delaiInactiviteSecondes,
+            nombreMaxTramesParFenetre: nombreMaxTramesParFenetre,
+            dureeFenetreDebitSecondes: dureeFenetreDebitSecondes
+        )
         service.typesAcceptes = typesAcceptes
         let observateur = ObservateurServeur()
+        reglerObservateur(observateur)
         observateur.brancher(sur: service)
         service.demarrerEcoute()
         let ecoute = await observateur.attendre(delai: 5) { observateur.port != 0 }
@@ -253,19 +285,24 @@ struct AttaquesReseauTests {
         #expect(obs.rejets.isEmpty)
     }
 
-    @Test("RT2-10/RT2-16 : un second client est refusé tant que le premier est connecté ; il est servi après son départ")
-    func secondClientRefuse() async throws {
+    @Test("PROTOCOLE §9 : deux connexions simultanées sont acceptées, la troisième est refusée ; une place libérée est réutilisable")
+    func troisiemeClientRefuse() async throws {
         let (service, obs) = try await demarrerServeur()
         defer { service.arreterEcoute() }
         let premier = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { premier.pret }
-        // Laisse le serveur enregistrer la première connexion avant la seconde.
         try await Task.sleep(nanoseconds: 300_000_000)
         let second = ClientAttaquant(port: obs.port)
-        #expect(await obs.attendre { second.ferme }, "Le second client doit être coupé")
+        _ = await obs.attendre { second.pret }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        #expect(!premier.ferme && !second.ferme, "Deux connexions doivent être acceptées")
+        let troisieme = ClientAttaquant(port: obs.port)
+        #expect(await obs.attendre { troisieme.ferme }, "La troisième connexion doit être coupée")
+        #expect(!premier.ferme && !second.ferme)
         premier.couper()
         try await Task.sleep(nanoseconds: 300_000_000)
         #expect(try await clientLegitimeServi(obs, attendus: 1))
+        second.couper()
     }
 
     @Test("RT2-16 (slowloris) : un client qui n'envoie rien est coupé au bout de 10 s environ, pas avant 9 s")
@@ -300,25 +337,192 @@ struct AttaquesReseauTests {
         #expect(servi, "Le serveur n'a servi aucun client légitime 4 s après la rafale")
     }
 
-    @Test("RT4-F4 (D2) : un client non authentifié qui envoie une trame toutes les 4 s ne doit pas garder l'unique place")
+    @Test("RT4-F4 (D2, corrigé) : un client non authentifié qui envoie une trame toutes les 4 s est coupé au bout de 10 s")
     func accaparementDeLaPlace() async throws {
         let (service, obs) = try await demarrerServeur()
         defer { service.arreterEcoute() }
+        let debut = Date()
         let accapareur = ClientAttaquant(port: obs.port)
         _ = await obs.attendre { accapareur.pret }
         let trame = try TramesAttaque.trameDemandeAppairage()
-        // 3 trames espacées de 4 s : 12 s au total, au-delà des 10 s accordées à une connexion sans échange valide.
+        // 3 trames valides mais non authentifiées (0x01), espacées de 4 s : avant la correction, chacune réarmait le délai.
         for _ in 0..<3 {
             accapareur.envoyer(trame)
             try await Task.sleep(nanoseconds: 4_000_000_000)
         }
-        // Comportement décidé par Aida pour MAC-8 : une connexion sans échange valide sous 10 s est fermée.
-        // Constat actuel (RT4-F4) : elle reste ouverte, et le client légitime est refusé. À corriger avec MAC-8 ;
-        // quand ce sera fait, ce test échouera : retirer alors l'enveloppe `withKnownIssue`.
-        await withKnownIssue("RT4-F4 : le délai de 10 s est réarmé par chaque trame, même non authentifiée") {
-            #expect(accapareur.ferme, "La connexion non authentifiée aurait dû être fermée")
-        }
+        #expect(accapareur.ferme, "La connexion non authentifiée aurait dû être fermée")
+        #expect(obs.rejets.contains(.delaiInactiviteDepasse))
+        // Coupée environ 10 s après la première trame valide, pas après 12 s ni plus.
         accapareur.couper()
+        #expect(Date().timeIntervalSince(debut) < 13)
+        // La place est libre : un client légitime est servi.
+        #expect(try await clientLegitimeServi(obs, attendus: 4))
+    }
+
+    // MARK: - État par connexion (PROTOCOLE §9), avec un délai réduit à 1 s pour garder des tests courts
+
+    @Test("§9 : sans trame valide, une connexion est coupée à l'échéance ; une trame refusée ne compte pas comme valide")
+    func premiereTrameValideObligatoire() async throws {
+        let (service, obs) = try await demarrerServeur(delaiInactiviteSecondes: 1.0, reglerObservateur: {
+            $0.verdictPour = { _ in .refusee }
+        })
+        defer { service.arreterEcoute() }
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        c.envoyer(try TramesAttaque.trameDemandeAppairage())
+        // Verdict refusé : coupée tout de suite, bien avant l'échéance d'1 s.
+        #expect(await obs.attendre(delai: 0.8) { c.ferme })
+        #expect(obs.rejets.contains(.trameRefusee))
+    }
+
+    @Test("§9 : des trames 0x01 non authentifiées ne prolongent jamais le délai (une seule trame valide le déclenche)")
+    func tramesNonAuthentifieesNeProlongentPas() async throws {
+        let (service, obs) = try await demarrerServeur(delaiInactiviteSecondes: 1.0)
+        defer { service.arreterEcoute() }
+        let debut = Date()
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        let trame = try TramesAttaque.trameDemandeAppairage()
+        // Une trame toutes les 0,4 s ; on surveille la fermeture toutes les 0,1 s pendant 2,5 s au plus.
+        var instantFermeture: TimeInterval?
+        for tic in 0..<25 {
+            if tic % 4 == 0 { c.envoyer(trame) }
+            try await Task.sleep(nanoseconds: 100_000_000)
+            if c.ferme { instantFermeture = Date().timeIntervalSince(debut); break }
+        }
+        let duree = try #require(instantFermeture, "La connexion devait être coupée")
+        // Échéance d'1 s après la première trame valide : coupée vers 1 s, pas vers 2 s (une trame réarmerait le délai).
+        #expect(duree >= 0.9 && duree <= 1.6, "Coupée après \(duree) s")
+        #expect(obs.rejets.contains(.delaiInactiviteDepasse))
+    }
+
+    @Test("§9 : une connexion authentifiée (0x05 acceptée) reste ouverte tant qu'elle envoie, et est coupée après son silence")
+    func connexionAuthentifieeRearmeParSesTrames() async throws {
+        let (service, obs) = try await demarrerServeur(delaiInactiviteSecondes: 1.0)
+        defer { service.arreterEcoute() }
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        let corps = Data(repeating: 0x5A, count: 40)
+        // 6 trames espacées de 0,5 s (3 s au total) : bien plus que le délai d'1 s, mais chaque trame le réarme.
+        for _ in 0..<6 {
+            c.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        #expect(!c.ferme, "Une connexion authentifiée active ne doit pas être coupée")
+        #expect(obs.tramesRecues == 6)
+        // Puis le silence : coupée à l'échéance suivante.
+        #expect(await obs.attendre(delai: 2.5) { c.ferme })
+        #expect(obs.rejets.contains(.delaiInactiviteDepasse))
+    }
+
+    @Test("§9 : au plus une connexion authentifiée : la nouvelle remplace l'ancienne (reconnexion de l'iPhone)")
+    func uneSeuleConnexionAuthentifiee() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let ancienne = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { ancienne.pret }
+        let corps = Data(repeating: 0x5A, count: 40)
+        ancienne.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        let nouvelle = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { nouvelle.pret }
+        nouvelle.envoyer(TramesAttaque.trame(type: TypeTrameTCP.echangeECDHIPhone.rawValue, corps: Data(repeating: 1, count: 100)))
+        #expect(await obs.attendre { ancienne.ferme }, "L'ancienne connexion authentifiée doit être fermée")
+        #expect(!nouvelle.ferme)
+        nouvelle.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 3 })
+        nouvelle.couper()
+    }
+
+    @Test("§9 : un client non authentifié ne coupe pas la connexion authentifiée de l'iPhone")
+    func nonAuthentifieNeCoupePasLAuthentifiee() async throws {
+        let (service, obs) = try await demarrerServeur()
+        defer { service.arreterEcoute() }
+        let iphone = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { iphone.pret }
+        let corps = Data(repeating: 0x5A, count: 40)
+        iphone.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 1 })
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        let intrus = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { intrus.pret }
+        intrus.envoyer(try TramesAttaque.trameDemandeAppairage()) // acceptée mais non authentifiante
+        try await Task.sleep(nanoseconds: 500_000_000)
+        #expect(!iphone.ferme, "Un 0x01 d'un autre client ne doit pas couper l'iPhone authentifié")
+        iphone.envoyer(TramesAttaque.trame(type: TypeTrameTCP.blocChiffre.rawValue, corps: corps))
+        #expect(await obs.attendre { obs.tramesRecues == 3 })
+        intrus.couper(); iphone.couper()
+    }
+
+    @Test("§9 : sans récepteur de trames, tout est refusé et la connexion coupée (échec en sécurité)")
+    func sansRecepteurTrameRefusee() async throws {
+        let service = ServiceReceptionAlertes()
+        service.typesAcceptes = [.demandeAppairage]
+        let obs = ObservateurServeur()
+        // On branche seulement l'état et les rejets, PAS `surReceptionTrame`.
+        service.surChangementEtat = { etat in obs.enregistrerPort(etat) }
+        service.surRejetTrame = { erreur in obs.enregistrerRejet(erreur) }
+        service.demarrerEcoute()
+        defer { service.arreterEcoute() }
+        _ = await obs.attendre(delai: 5) { obs.port != 0 }
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        c.envoyer(try TramesAttaque.trameDemandeAppairage())
+        #expect(await obs.attendre { c.ferme })
+        #expect(obs.rejets.contains(.trameRefusee))
+    }
+
+    @Test("§9 : la trame suivante n'est lue qu'après le verdict sur la précédente")
+    func verdictAvantTrameSuivante() async throws {
+        let (service, obs) = try await demarrerServeur(reglerObservateur: { $0.suspendreLesVerdicts = true })
+        defer { service.arreterEcoute() }
+        let c = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { c.pret }
+        let trame = try TramesAttaque.trameDemandeAppairage()
+        c.envoyer(trame)
+        c.envoyer(trame)
+        try await Task.sleep(nanoseconds: 700_000_000)
+        #expect(obs.tramesRecues == 1, "La seconde trame ne doit pas être transmise avant le verdict de la première")
+        obs.libererVerdicts()
+        #expect(await obs.attendre { obs.tramesRecues == 2 })
+        c.couper()
+    }
+
+    @Test("§9 : fenêtre de débit par connexion : l'inondeur est coupé, l'autre connexion n'est pas touchée")
+    func debitParConnexion() async throws {
+        let (service, obs) = try await demarrerServeur(nombreMaxTramesParFenetre: 5, dureeFenetreDebitSecondes: 5.0)
+        defer { service.arreterEcoute() }
+        let sage = ClientAttaquant(port: obs.port)
+        let inondeur = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { sage.pret && inondeur.pret }
+        let trame = try TramesAttaque.trameDemandeAppairage()
+        for _ in 0..<8 { inondeur.envoyer(trame) }
+        #expect(await obs.attendre { inondeur.ferme })
+        #expect(obs.rejets.contains(.debitConnexionDepasse))
+        #expect(obs.tramesRecues == 5, "Exactement 5 trames passent avant la coupure")
+        // L'autre connexion a sa propre fenêtre : ses 5 trames passent.
+        for _ in 0..<5 { sage.envoyer(trame) }
+        #expect(await obs.attendre { obs.tramesRecues == 10 })
+        #expect(!sage.ferme)
+        sage.couper()
+    }
+
+    @Test("§9 (limite connue) : deux connexions silencieuses occupent les deux places, mais seulement jusqu'à leur échéance")
+    func deuxSilencieusesOccupentLesPlacesJusquAEcheance() async throws {
+        let (service, obs) = try await demarrerServeur(delaiInactiviteSecondes: 1.0)
+        defer { service.arreterEcoute() }
+        let a = ClientAttaquant(port: obs.port)
+        let b = ClientAttaquant(port: obs.port)
+        _ = await obs.attendre { a.pret && b.pret }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let iphone = ClientAttaquant(port: obs.port)
+        #expect(await obs.attendre { iphone.ferme }, "Les deux places sont prises : le troisième est refusé")
+        // Après l'échéance, les places sont libres et l'iPhone est servi.
+        #expect(await obs.attendre(delai: 3) { a.ferme && b.ferme })
+        #expect(try await clientLegitimeServi(obs, attendus: 1))
     }
 }
 #endif

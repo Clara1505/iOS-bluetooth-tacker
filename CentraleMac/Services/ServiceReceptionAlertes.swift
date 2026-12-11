@@ -2,14 +2,18 @@
 import Foundation
 import Network
 
-/// Implémentation du serveur de réception de la centrale Mac utilisant `Network.framework` en TCP (`MAC-1`, `MAC-6`).
+/// Implémentation du serveur de réception de la centrale Mac utilisant `Network.framework` en TCP (`MAC-1`, `MAC-6`, `MAC-8`).
 ///
-/// Conforme aux décisions d'`ARCH-2` (`docs/architecture/transport.md`), de `MAC-1` et de `MAC-6` :
+/// Conforme à `docs/securite/PROTOCOLE.md` (§3 et §9), `docs/architecture/transport.md` (ARCH-2) et aux décisions de `MAC-1`/`MAC-6` :
 /// - Écoute TCP locale via `NWListener` et annonce Bonjour `_antitracker._tcp`.
-/// - Plafond strict d'**une seule connexion simultanée** (`nombreMaxConnexionsSimultanees = 1`, `C1`/`C2`, contre `D2`).
-/// - **Délai d'inactivité (*timeout*) de 10 secondes** coupant toute connexion silencieuse (*slowloris*, `C2`, contre `D2`).
-/// - Cadrage des messages par préfixe de longueur sur 4 octets puis octet de type (`CadrageTrameTCP`, `PROTOCOLE.md` §3),
-///   avec plafond strict à 64 Ko et rejet par type, sens, état et taille du corps avant tout CryptoKit (`D2`, `D3`).
+/// - Cadrage `[taille][type][corps]` avec rejet par type, sens, état et taille du corps avant tout CryptoKit (`D2`, `D3`, `E2`).
+/// - **État tenu par connexion** (correction de RT4-F4, `PROTOCOLE.md` §9) :
+///   - au plus **2 connexions simultanées**, dont au plus **1 authentifiée** ;
+///   - une connexion qui n'envoie pas de trame valide dans les **10 s** est fermée ;
+///   - ensuite, le délai d'inactivité n'est réarmé **que par une trame authentifiée** (`0x03` ou `0x05` acceptée),
+///     jamais par une trame non authentifiée ;
+///   - compteur de trames et fenêtre de débit propres à chaque connexion ;
+///   - le vue-modèle rend un verdict sur chaque trame : une trame refusée coupe la connexion.
 /// - Interdiction de l'interface cellulaire pour confiner le trafic au réseau local / hotspot (`F3`).
 /// - Aucun déballage forcé (`!`, `try!`, `fatalError`) ni journalisation de données personnelles (`I2`).
 public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
@@ -17,23 +21,45 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     public static let typeServiceBonjour = "_antitracker._tcp"
     /// Nom du service Bonjour annoncé par la centrale Mac.
     public static let nomServiceBonjour = "CentraleAntiTraceur"
-    /// Un seul capteur iPhone connecté à la fois : tout second client TCP est immédiatement refusé (`C1`, `C2`, `D2`).
-    public static let nombreMaxConnexionsSimultanees = 1
-    /// Délai maximal d'attente en secondes pour recevoir une trame complète avant coupure d'une connexion silencieuse (`C2`, `D2`).
+    /// Au plus 2 connexions simultanées : une pour l'iPhone, une pour un second client en cours d'identification
+    /// (`PROTOCOLE.md` §9). Toute connexion supplémentaire est refusée tout de suite (`C1`, `C2`, `D2`).
+    public static let nombreMaxConnexionsSimultanees = 2
+    /// Au plus 1 connexion authentifiée à la fois : une nouvelle connexion qui s'authentifie remplace l'ancienne.
+    public static let nombreMaxConnexionsAuthentifiees = 1
+    /// Délai par défaut, en secondes, pour envoyer une première trame valide, puis entre deux trames authentifiées.
     public static let delaiMaxInactiviteSecondes: TimeInterval = 10.0
+    /// Nombre maximal de trames acceptées par fenêtre de débit et par connexion (aligné sur le limiteur de `MAC-6`).
+    public static let nombreMaxTramesParFenetreParDefaut = 10
+    /// Largeur par défaut de la fenêtre de débit par connexion, en secondes.
+    public static let dureeFenetreDebitSecondesParDefaut: TimeInterval = 1.0
 
     public var surChangementEtat: ((EtatServeurCentrale) -> Void)?
-    public var surReceptionTrame: ((TypeTrameTCP, Data) -> Void)?
+    public var surReceptionTrame: ((TypeTrameTCP, Data, @escaping (VerdictTrame) -> Void) -> Void)?
     public var surRejetTrame: ((ErreurTransportCentrale) -> Void)?
+
+    /// État propre à une connexion. Modifié uniquement sur `fileReseau`.
+    private final class Connexion {
+        let id = UUID()
+        let reseau: NWConnection
+        /// Vrai après une trame `0x03` ou `0x05` acceptée par le vue-modèle.
+        var authentifiee = false
+        /// Vrai après la première trame valide (`0x01` ou `0x03` acceptée) : elle seule arme le délai d'inactivité,
+        /// les suivantes non authentifiées ne le réarment pas (RT4-F4).
+        var premiereTrameValideVue = false
+        /// Tâche qui coupe la connexion à l'échéance courante.
+        var echeance: DispatchWorkItem?
+        /// Horodatages des trames reçues dans la fenêtre de débit courante.
+        var horodatagesTrames: [Date] = []
+
+        init(reseau: NWConnection) { self.reseau = reseau }
+    }
 
     /// File série dédiée aux opérations réseau de la centrale.
     private let fileReseau = DispatchQueue(label: "fr.epita.antitracker.centrale.reseau")
     /// Écouteur TCP `Network.framework`.
     private var ecouteur: NWListener?
-    /// Connexions clientes actives indexées par un identifiant interne de session réseau.
-    private var connexionsActives: [UUID: NWConnection] = [:]
-    /// Minuteurs de délai d'inactivité (*timeout*) indexés par identifiant de connexion (`C2`, `MAC-6`).
-    private var minuteursInactivite: [UUID: DispatchWorkItem] = [:]
+    /// Connexions actives, par identifiant interne.
+    private var connexions: [UUID: Connexion] = [:]
     /// Verrou protégeant `typesAcceptesProtege` : le vue-modèle l'écrit depuis le fil principal, la file réseau le lit.
     private let verrouTypesAcceptes = NSLock()
     /// Types de trames acceptés dans l'état courant. Vide par défaut : sans consigne du vue-modèle, tout est refusé.
@@ -42,12 +68,30 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
     private var portActuel: UInt16 = 0
     /// Port TCP souhaité (`.any` par défaut pour laisser macOS attribuer un port libre).
     private let portSouhaite: NWEndpoint.Port
+    /// Délai d'inactivité de cette instance (10 s en production ; réduit uniquement par les tests).
+    private let delaiInactiviteSecondes: TimeInterval
+    /// Plafond de trames par fenêtre et par connexion.
+    private let nombreMaxTramesParFenetre: Int
+    /// Largeur de la fenêtre de débit par connexion.
+    private let dureeFenetreDebitSecondes: TimeInterval
 
-    /// Crée un service de réception d'alertes TCP.
+    /// Crée un service de réception TCP.
     ///
-    /// - Parameter port: Port TCP d'écoute (`.any` par défaut).
-    public init(port: NWEndpoint.Port = .any) {
+    /// - Parameters:
+    ///   - port: Port TCP d'écoute (`.any` par défaut).
+    ///   - delaiInactiviteSecondes: Délai de la première trame valide et d'inactivité (10 s par défaut, minimum 0,1 s).
+    ///   - nombreMaxTramesParFenetre: Trames autorisées par fenêtre et par connexion (10 par défaut, minimum 1).
+    ///   - dureeFenetreDebitSecondes: Largeur de la fenêtre de débit (1 s par défaut, minimum 0,1 s).
+    public init(
+        port: NWEndpoint.Port = .any,
+        delaiInactiviteSecondes: TimeInterval = ServiceReceptionAlertes.delaiMaxInactiviteSecondes,
+        nombreMaxTramesParFenetre: Int = ServiceReceptionAlertes.nombreMaxTramesParFenetreParDefaut,
+        dureeFenetreDebitSecondes: TimeInterval = ServiceReceptionAlertes.dureeFenetreDebitSecondesParDefaut
+    ) {
         self.portSouhaite = port
+        self.delaiInactiviteSecondes = max(0.1, delaiInactiviteSecondes)
+        self.nombreMaxTramesParFenetre = max(1, nombreMaxTramesParFenetre)
+        self.dureeFenetreDebitSecondes = max(0.1, dureeFenetreDebitSecondes)
     }
 
     public var typesAcceptes: Set<TypeTrameTCP> {
@@ -106,18 +150,14 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
 
     // MARK: - Gestion interne du cycle de vie réseau
 
-    /// Libère l'écouteur, annule les minuteurs et ferme toutes les connexions actives (doit être appelé sur `fileReseau`).
+    /// Libère l'écouteur, annule les échéances et ferme toutes les connexions actives (à appeler sur `fileReseau`).
     private func fermerInterne() {
-        for (_, minuteur) in minuteursInactivite {
-            minuteur.cancel()
+        for (_, connexion) in connexions {
+            connexion.echeance?.cancel()
+            connexion.reseau.stateUpdateHandler = nil
+            connexion.reseau.cancel()
         }
-        minuteursInactivite.removeAll()
-
-        for (_, connexion) in connexionsActives {
-            connexion.stateUpdateHandler = nil
-            connexion.cancel()
-        }
-        connexionsActives.removeAll()
+        connexions.removeAll()
 
         ecouteur?.stateUpdateHandler = nil
         ecouteur?.newConnectionHandler = nil
@@ -146,134 +186,160 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
         }
     }
 
-    /// Accepte une nouvelle connexion entrante si le plafond `nombreMaxConnexionsSimultanees` (1) n'est pas atteint,
-    /// arme le minuteur d'inactivité et lance la lecture du premier en-tête de 4 octets.
-    private func gererNouvelleConnexion(_ connexion: NWConnection) {
-        // Garde-fou contre un second client ou un flood de connexions TCP simultanées (menace D2, C1, C2).
-        guard connexionsActives.count < Self.nombreMaxConnexionsSimultanees else {
-            connexion.cancel()
+    /// Accepte une nouvelle connexion si le plafond de 2 connexions simultanées n'est pas atteint, arme son échéance
+    /// de première trame valide (10 s) et lance la lecture du premier en-tête.
+    private func gererNouvelleConnexion(_ nouvelle: NWConnection) {
+        // Garde-fou contre un flood de connexions TCP simultanées (menace D2, C1, C2).
+        guard connexions.count < Self.nombreMaxConnexionsSimultanees else {
+            nouvelle.cancel()
             return
         }
 
-        let idConnexion = UUID()
-        connexionsActives[idConnexion] = connexion
+        let connexion = Connexion(reseau: nouvelle)
+        connexions[connexion.id] = connexion
+        let identifiant = connexion.id
 
-        connexion.stateUpdateHandler = { [weak self] etatConnexion in
+        nouvelle.stateUpdateHandler = { [weak self] etatConnexion in
             guard let self = self else { return }
             switch etatConnexion {
             case .ready:
                 self.notifierEtat(.clientConnecte(port: self.portActuel))
-                self.lireProchainEntete(sur: connexion, idConnexion: idConnexion)
+                self.armerEcheance(de: connexion)
+                self.lireProchainEntete(de: connexion)
             case .failed, .cancelled:
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: identifiant)
             default:
                 break
             }
         }
 
-        connexion.start(queue: fileReseau)
+        nouvelle.start(queue: fileReseau)
     }
 
-    /// Arme ou réarme le délai d'attente maximal (`10 s`) pour une connexion : si le client reste silencieux,
-    /// la connexion est coupée et libère la place pour le vrai capteur iPhone (`C2`, `MAC-6`, `D2`).
-    private func armerMinuteurInactivite(pour idConnexion: UUID) {
-        minuteursInactivite[idConnexion]?.cancel()
-        let tacheExpiration = DispatchWorkItem { [weak self] in
-            guard let self = self else { return }
-            guard self.connexionsActives[idConnexion] != nil else { return }
+    // MARK: - Échéance par connexion (RT4-F4, PROTOCOLE §9)
+
+    /// (Ré)arme l'unique échéance de la connexion : à son terme, la connexion est coupée (`delaiInactiviteDepasse`).
+    ///
+    /// Appelée à l'ouverture (délai de la première trame valide), à la première trame valide, puis à chaque trame
+    /// authentifiée. Elle n'est **jamais** appelée par une trame non authentifiée supplémentaire : c'est ce qui empêche
+    /// un client non authentifié de garder sa place en envoyant une trame toutes les quelques secondes.
+    private func armerEcheance(de connexion: Connexion) {
+        connexion.echeance?.cancel()
+        let identifiant = connexion.id
+        let tache = DispatchWorkItem { [weak self] in
+            guard let self = self, self.connexions[identifiant] != nil else { return }
             self.notifierRejet(.delaiInactiviteDepasse)
-            self.retirerConnexion(idConnexion: idConnexion)
+            self.retirerConnexion(identifiant: identifiant)
         }
-        minuteursInactivite[idConnexion] = tacheExpiration
-        fileReseau.asyncAfter(
-            deadline: .now() + Self.delaiMaxInactiviteSecondes,
-            execute: tacheExpiration
-        )
+        connexion.echeance = tache
+        fileReseau.asyncAfter(deadline: .now() + delaiInactiviteSecondes, execute: tache)
     }
 
-    /// Annule le minuteur d'inactivité d'une connexion.
-    private func annulerMinuteurInactivite(pour idConnexion: UUID) {
-        minuteursInactivite.removeValue(forKey: idConnexion)?.cancel()
-    }
+    /// Retire une connexion fermée, annule son échéance et met à jour l'état du serveur.
+    private func retirerConnexion(identifiant: UUID) {
+        guard let connexion = connexions.removeValue(forKey: identifiant) else { return }
+        connexion.echeance?.cancel()
+        connexion.reseau.stateUpdateHandler = nil
+        connexion.reseau.cancel()
 
-    /// Retire une connexion fermée, annule son minuteur et met à jour l'état du serveur.
-    private func retirerConnexion(idConnexion: UUID) {
-        annulerMinuteurInactivite(pour: idConnexion)
-        guard let connexion = connexionsActives.removeValue(forKey: idConnexion) else {
-            return
-        }
-        connexion.stateUpdateHandler = nil
-        connexion.cancel()
-
-        if connexionsActives.isEmpty, ecouteur != nil, portActuel > 0 {
+        if connexions.isEmpty, ecouteur != nil, portActuel > 0 {
             notifierEtat(.enEcoute(port: portActuel))
         }
     }
 
+    /// Applique un verdict `acceptee` à la connexion selon le type de la trame (à appeler sur `fileReseau`).
+    ///
+    /// - `0x01` : première trame valide seulement → arme l'échéance d'inactivité ; une `0x01` suivante ne la réarme pas.
+    /// - `0x03` et `0x05` : trame authentifiée → la connexion devient authentifiée, l'échéance est réarmée, et toute
+    ///   autre connexion authentifiée est fermée (au plus une, `PROTOCOLE.md` §9).
+    private func appliquerTrameAcceptee(type: TypeTrameTCP, sur connexion: Connexion) {
+        switch type {
+        case .demandeAppairage:
+            if !connexion.premiereTrameValideVue {
+                connexion.premiereTrameValideVue = true
+                armerEcheance(de: connexion)
+            }
+        case .echangeECDHIPhone, .blocChiffre:
+            connexion.premiereTrameValideVue = true
+            if !connexion.authentifiee {
+                connexion.authentifiee = true
+                // Une seule connexion authentifiée : la nouvelle remplace l'ancienne (reconnexion de l'iPhone).
+                let anciennes = connexions.values.filter { $0.authentifiee && $0.id != connexion.id }
+                for ancienne in anciennes {
+                    retirerConnexion(identifiant: ancienne.id)
+                }
+            }
+            armerEcheance(de: connexion)
+        case .reponseAppairage, .reponseECDHMac:
+            break // jamais acceptés en réception : refusés avant d'arriver ici.
+        }
+    }
+
+    /// Vrai si la connexion a déjà reçu `nombreMaxTramesParFenetre` trames dans la fenêtre courante (`D2`).
+    private func debitDepasse(pour connexion: Connexion, maintenant: Date) -> Bool {
+        let debut = maintenant.addingTimeInterval(-dureeFenetreDebitSecondes)
+        connexion.horodatagesTrames.removeAll { $0 < debut }
+        if connexion.horodatagesTrames.count >= nombreMaxTramesParFenetre { return true }
+        connexion.horodatagesTrames.append(maintenant)
+        return false
+    }
+
     // MARK: - Lecture par préfixe de taille (Length-Prefix Framing, ARCH-2 & MAC-6)
 
-    /// Étape 1 : Lit exactement les 4 octets de l'en-tête de taille (`UInt32` Big-Endian) sous contrôle du minuteur d'inactivité.
-    private func lireProchainEntete(sur connexion: NWConnection, idConnexion: UUID) {
-        armerMinuteurInactivite(pour: idConnexion)
+    /// Étape 1 : lit exactement les 4 octets de l'en-tête de taille (`UInt32` Big-Endian), puis valide la taille.
+    /// Aucun délai par lecture : l'échéance de la connexion borne l'ensemble (un envoi au compte-gouttes ne la prolonge pas).
+    private func lireProchainEntete(de connexion: Connexion) {
         let tailleEntete = CadrageTrameTCP.tailleEntete
 
-        connexion.receive(minimumIncompleteLength: tailleEntete, maximumLength: tailleEntete) {
+        connexion.reseau.receive(minimumIncompleteLength: tailleEntete, maximumLength: tailleEntete) {
             [weak self] donnees, _, estComplet, erreur in
-            guard let self = self else { return }
-            self.annulerMinuteurInactivite(pour: idConnexion)
+            guard let self = self, self.connexions[connexion.id] != nil else { return }
 
             if erreur != nil {
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
 
             guard let entete = donnees, !entete.isEmpty else {
                 if estComplet {
-                    self.retirerConnexion(idConnexion: idConnexion)
+                    self.retirerConnexion(identifiant: connexion.id)
                 }
                 return
             }
 
-            // Validation immédiate de la taille N (1 <= N <= 64 Ko) avant toute lecture du corps (contre D2 / D3).
-            let tailleChargeUtile: Int
+            // Validation immédiate de la taille N (2 <= N <= 64 Ko) avant toute lecture du corps (contre D2 / D3).
+            let tailleTotale: Int
             do {
-                tailleChargeUtile = try CadrageTrameTCP.validerEnteteTaille(entete)
+                tailleTotale = try CadrageTrameTCP.validerEnteteTaille(entete)
             } catch let erreurCadrage as ErreurTransportCentrale {
                 self.notifierRejet(erreurCadrage)
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             } catch {
                 self.notifierRejet(.decodageEchoue)
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
 
-            self.lireType(
-                tailleTotale: tailleChargeUtile,
-                sur: connexion,
-                idConnexion: idConnexion
-            )
+            self.lireType(tailleTotale: tailleTotale, de: connexion)
         }
     }
 
-    /// Étape 2 : lit l'unique octet de type, puis le valide **avant** de lire le corps : type connu, sens iPhone → Mac,
+    /// Étape 2 : lit l'octet de type, puis le valide **avant** de lire le corps : type connu, sens iPhone → Mac,
     /// accepté dans l'état courant, taille du corps dans les bornes du type (`PROTOCOLE.md` §3.3, `D2`).
     /// Tout échec ferme la connexion sans réponse et sans appeler CryptoKit.
-    private func lireType(tailleTotale: Int, sur connexion: NWConnection, idConnexion: UUID) {
-        armerMinuteurInactivite(pour: idConnexion)
-
-        connexion.receive(minimumIncompleteLength: 1, maximumLength: 1) {
-            [weak self] donnees, _, estComplet, erreur in
-            guard let self = self else { return }
-            self.annulerMinuteurInactivite(pour: idConnexion)
+    private func lireType(tailleTotale: Int, de connexion: Connexion) {
+        connexion.reseau.receive(minimumIncompleteLength: 1, maximumLength: 1) {
+            [weak self] donnees, _, _, erreur in
+            guard let self = self, self.connexions[connexion.id] != nil else { return }
 
             if erreur != nil {
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
             guard let octets = donnees, octets.count == 1, let octetType = octets.first else {
                 self.notifierRejet(.trameTronquee(attendu: tailleTotale, recu: 0))
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
 
@@ -284,48 +350,83 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
                 )
             } catch let erreurCadrage as ErreurTransportCentrale {
                 self.notifierRejet(erreurCadrage)
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             } catch {
                 self.notifierRejet(.decodageEchoue)
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
-            _ = estComplet
 
-            self.lireCorps(type: type, tailleCorps: tailleTotale - 1, sur: connexion, idConnexion: idConnexion)
+            self.lireCorps(type: type, tailleCorps: tailleTotale - 1, de: connexion)
         }
     }
 
-    /// Étape 3 : lit exactement `tailleCorps` octets (déjà bornés par le type) sous contrôle du minuteur d'inactivité,
-    /// transmet la trame au vue-modèle, puis relance la lecture de l'en-tête suivant.
-    /// Le corps n'est ni décodé ni authentifié ici (`MAC-8`, PR suivantes).
-    private func lireCorps(type: TypeTrameTCP, tailleCorps: Int, sur connexion: NWConnection, idConnexion: UUID) {
-        armerMinuteurInactivite(pour: idConnexion)
-
-        connexion.receive(minimumIncompleteLength: tailleCorps, maximumLength: tailleCorps) {
+    /// Étape 3 : lit exactement `tailleCorps` octets (déjà bornés par le type), contrôle le débit de la connexion,
+    /// transmet la trame au vue-modèle et **attend son verdict** avant de lire la trame suivante.
+    private func lireCorps(type: TypeTrameTCP, tailleCorps: Int, de connexion: Connexion) {
+        connexion.reseau.receive(minimumIncompleteLength: tailleCorps, maximumLength: tailleCorps) {
             [weak self] donnees, _, estComplet, erreur in
-            guard let self = self else { return }
-            self.annulerMinuteurInactivite(pour: idConnexion)
+            guard let self = self, self.connexions[connexion.id] != nil else { return }
 
             if erreur != nil {
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
 
             guard let corps = donnees, corps.count == tailleCorps else {
                 let recu = donnees?.count ?? 0
                 self.notifierRejet(.trameTronquee(attendu: tailleCorps, recu: recu))
-                self.retirerConnexion(idConnexion: idConnexion)
+                self.retirerConnexion(identifiant: connexion.id)
                 return
             }
 
-            self.notifierTrame(type, corps)
+            // Fenêtre de débit propre à la connexion : un flood sur une connexion n'affecte pas les autres.
+            if self.debitDepasse(pour: connexion, maintenant: Date()) {
+                self.notifierRejet(.debitConnexionDepasse)
+                self.retirerConnexion(identifiant: connexion.id)
+                return
+            }
 
-            if estComplet {
-                self.retirerConnexion(idConnexion: idConnexion)
-            } else {
-                self.lireProchainEntete(sur: connexion, idConnexion: idConnexion)
+            self.transmettreTrame(type: type, corps: corps, depuisConnexion: connexion, flotTermine: estComplet)
+        }
+    }
+
+    /// Transmet la trame au vue-modèle et applique son verdict : `acceptee` met à jour l'état de la connexion puis
+    /// relance la lecture ; `refusee` (ou absence de récepteur) coupe la connexion.
+    private func transmettreTrame(type: TypeTrameTCP, corps: Data, depuisConnexion connexion: Connexion, flotTermine: Bool) {
+        guard let recepteur = surReceptionTrame else {
+            notifierRejet(.trameRefusee)
+            retirerConnexion(identifiant: connexion.id)
+            return
+        }
+
+        // Le verdict peut arriver depuis n'importe quel fil ; une seule réponse est prise en compte.
+        let verrou = NSLock()
+        var dejaRepondu = false
+        recepteur(type, corps) { [weak self] verdict in
+            verrou.lock()
+            let premiereReponse = !dejaRepondu
+            dejaRepondu = true
+            verrou.unlock()
+            guard premiereReponse, let self = self else { return }
+
+            self.fileReseau.async {
+                guard self.connexions[connexion.id] != nil else { return }
+                switch verdict {
+                case .refusee:
+                    self.notifierRejet(.trameRefusee)
+                    self.retirerConnexion(identifiant: connexion.id)
+                case .acceptee:
+                    self.appliquerTrameAcceptee(type: type, sur: connexion)
+                    // La connexion peut avoir été retirée par `appliquerTrameAcceptee` (ne devrait pas arriver pour elle-même).
+                    guard self.connexions[connexion.id] != nil else { return }
+                    if flotTermine {
+                        self.retirerConnexion(identifiant: connexion.id)
+                    } else {
+                        self.lireProchainEntete(de: connexion)
+                    }
+                }
             }
         }
     }
@@ -334,10 +435,6 @@ public final class ServiceReceptionAlertes: ServiceReceptionAlertesProtocol {
 
     private func notifierEtat(_ etat: EtatServeurCentrale) {
         surChangementEtat?(etat)
-    }
-
-    private func notifierTrame(_ type: TypeTrameTCP, _ corps: Data) {
-        surReceptionTrame?(type, corps)
     }
 
     private func notifierRejet(_ erreur: ErreurTransportCentrale) {
