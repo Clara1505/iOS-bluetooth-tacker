@@ -9,7 +9,7 @@
 | Menaces STRIDE | D2, E2 ; proche de S1 |
 | Composant | `ServiceAppairageCrypto.traiterDemandeAppairageIPhone` et `echouerEnSecurite` (MAC-2, PR #73) |
 | Découverte | Lecture du code, puis test unitaire jetable le 09/12 (supprimé), repris dans QA-3 sous forme de test `withKnownIssue` (PR #95). **Pas reproduit sur un vrai flux TCP.** |
-| Statut | **Latent** : le flux TCP n'appelle pas encore l'appairage (MAC-8, #92). Non corrigé. |
+| Statut | **Latent** : le flux TCP n'appelle pas encore l'appairage (MAC-8, #92). **Corrigé dans la branche `sec/MAC-8-corrige-f1-f2-plafond` (PR A de MAC-8), en attente de relecture d'Aida** : une demande invalide est seulement refusée, le QR reste utilisable. Le QR expire à date fixe (**600 s, valeur proposée, à valider par Aida**), jamais après N échecs. |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2 (il faut connaître l'adresse et le port, affichés dans le QR), impact 1 (il suffit de régénérer le QR) : **Faible**, mais gênant pendant la démo. Estimation à confirmer avec Aida. |
 
 ## Description
@@ -48,5 +48,5 @@ Aida demande dans MAC-8 « une seule connexion appairée à la fois » et « un 
 ## Suivi
 
 - Test : PR #95 (QA-3).
-- Correction : à créer après décision d'Aida, avec relecture d'Aida (code crypto).
+- Correction : PR A de MAC-8 (`ServiceAppairageCrypto.traiterDemandeAppairageIPhone`), relecture d'Aida obligatoire (code crypto). Tests : `CryptoCasLimitesTests` (le `withKnownIssue` de QA-3 est devenu un vrai test, plus 100 demandes invalides, QR déjà utilisé, expiration).
 - Lien : MAC-8 (#92), RT4-F1.

@@ -9,7 +9,7 @@
 | Menaces STRIDE | D2 (déni de service), E2 ; proche de T2 pour le rejeu |
 | Composant | `ServiceCanalChiffreCrypto.etablirCanalDepuisMessageIPhone` (MAC-3, PR #91) |
 | Découverte | Lecture du code puis test unitaire QA-3 (`echangeECDHInvalideNeCoupePasLaSession`, PR #95). **Pas encore reproduit sur un vrai flux TCP.** |
-| Statut | **Latent** : le flux TCP n'appelle pas encore l'échange de clés (MAC-8, #92). Devient exploitable dès le branchement. Non corrigé. |
+| Statut | **Latent** : le flux TCP n'appelle pas encore l'échange de clés (MAC-8, #92). Devient exploitable dès le branchement. **Corrigé dans la branche `sec/MAC-8-corrige-f1-f2-plafond` (PR A de MAC-8), en attente de relecture d'Aida** : un échange invalide est seulement refusé, la session ouverte et le compteur anti-rejeu restent intacts. Le rejeu d'un échange valide (RT4-F3) n'est pas traité. |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2 (attaquant sur le réseau local, aucun secret requis), impact 2 (perte de la session, alertes bloquées jusqu'à un nouvel échange) : **Moyen** (estimation à confirmer avec Aida) |
 
 ## Description
@@ -52,5 +52,5 @@ Comparaison utile : le même défaut a été corrigé dans le limiteur de MAC-6 
 
 - Tests : PR #95 (QA-3).
 - **Test à ajouter avec la correction** : « échange invalide, puis rejeu d'une trame de la session en cours : refusé ». Il ne peut pas être écrit utilement avant la correction (aujourd'hui la session est détruite, le rejeu est refusé pour une mauvaise raison).
-- Correction : à créer après décision d'Aida, avec relecture d'Aida (code crypto).
+- Correction : PR A de MAC-8 (`ServiceCanalChiffreCrypto.etablirCanalDepuisMessageIPhone`, `CentraleMacViewModel.ouvrirCanalChiffre`), relecture d'Aida obligatoire (code crypto). Tests : `CryptoCasLimitesTests` (les `withKnownIssue` de QA-3 sont devenus de vrais tests).
 - Lien : MAC-8 (#92), RT4-F3 (rejeu d'un échange valide).

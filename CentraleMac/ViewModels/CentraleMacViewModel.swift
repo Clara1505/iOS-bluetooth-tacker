@@ -210,11 +210,13 @@ public final class CentraleMacViewModel {
     /// - Returns: La réponse ECDH signée du Mac, ou `nil` si l'échange est refusé en sécurité.
     @discardableResult
     public func ouvrirCanalChiffre(_ messageECDH: MessageEchangeECDHIPhone) -> ReponseEchangeECDHMac? {
-        serviceEvenementsSignes.reinitialiserEtatAntiRejeu()
-        dernierCompteurAntiRejeu = serviceEvenementsSignes.dernierCompteurAccepte
-
         do {
             let reponse = try serviceCanalChiffre.etablirCanalDepuisMessageIPhone(messageECDH)
+            // RT4-F1 : l'anti-rejeu n'est remis à zéro qu'APRÈS un échange réussi (nouvelle session, compteur repart à 1).
+            // Avant, un échange invalide remettait le compteur à zéro sans changer de session : un ancien événement valide
+            // de la session en cours pouvait alors être rejoué.
+            serviceEvenementsSignes.reinitialiserEtatAntiRejeu()
+            dernierCompteurAntiRejeu = serviceEvenementsSignes.dernierCompteurAccepte
             etatCanalChiffre = serviceCanalChiffre.etat
             return reponse
         } catch {
