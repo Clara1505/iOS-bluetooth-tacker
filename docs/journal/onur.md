@@ -195,3 +195,15 @@ tu peux repondre a ces questions stp
 - **Prompt** : aida a fait une pr qu'elle m'a demande de verifier sur l'issue MAC-8. check la stp et fais moi un compte rendu
 
 ---
+
+- **Date et heure** : 2026-12-11 23:55
+- **Auteur** : Onur
+- **Prompt** : j'ai modifie le fichier docs/journal/onur.md , j'ai cree une nouvelle branche mais j'ai oublie de checkout dessus et j'ai push sur dev mais j'ai egalement oublie de pull depuis dev... j'ai des commits qui divergent comment je regle ca ?
+
+---
+
+- **Date et heure** : 2026-12-12 00:07
+- **Auteur** : Onur
+- **Prompt** : tu peux ajouter le prompt qui est dans onur.md au docs/journal/onur.md ainsi que celui ci stp ?
+
+---
