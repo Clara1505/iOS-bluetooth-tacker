@@ -17,6 +17,11 @@ let package = Package(
         .executable(
             name: "CentraleMacApp",
             targets: ["CentraleMacApp"]
+        ),
+        // Simulateur d'iPhone pour la démonstration (client TCP, données fictives).
+        .executable(
+            name: "SimulateurIPhone",
+            targets: ["SimulateurIPhone"]
         )
     ],
     targets: [
@@ -26,6 +31,7 @@ let package = Package(
             exclude: [
                 "App",
                 "Tests",
+                "Simulateur",
                 "Package.swift"
             ],
             sources: [
@@ -40,6 +46,11 @@ let package = Package(
             name: "CentraleMacApp",
             dependencies: ["CentraleMacCore"],
             path: "App"
+        ),
+        .executableTarget(
+            name: "SimulateurIPhone",
+            dependencies: ["CentraleMacCore"],
+            path: "Simulateur"
         ),
         .testTarget(
             name: "CentraleMacTests",
