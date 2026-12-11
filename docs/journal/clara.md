@@ -655,3 +655,114 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-10 10:14
 - **Auteur** : Clara
 - **Prompt** : tous les tests sur iPhone ont été effectuer sur l'iPhone 7
+---
+- **Date et heure** : 2026-12-10 10:14
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et réponds au commentaire d'Aida
+---
+- **Date et heure** : 2026-12-10 10:21
+- **Auteur** : Clara
+- **Prompt** : C'est bon tout est fusionné, on peut passer a la suite
+---
+- **Date et heure** : 2026-12-10 10:28
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-10 10:32
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-10 10:50
+- **Auteur** : Clara
+- **Prompt** : oui, rédige le message pour Aida et Onur
+---
+- **Date et heure** : 2026-12-10 11:14
+- **Auteur** : Clara
+- **Prompt** : Le fichier protocole.md a été ajouté dans le repo, relu par Onur et fusionner, tu peux le recupérer. La PR 100 a été ommenté par Aida, il faut coriger
+---
+- **Date et heure** : 2026-12-10 11:17
+- **Auteur** : Clara
+- **Prompt** : je valide
+---
+- **Date et heure** : 2026-12-10 11:42
+- **Auteur** : Clara
+- **Prompt** : La PR a été fusionnée, tu peux passer a la suite
+---
+- **Date et heure** : 2026-12-10 12:30
+- **Auteur** : Clara
+- **Prompt** : oui je valide
+---
+- **Date et heure** : 2026-12-10 12:39
+- **Auteur** : Clara
+- **Prompt** : oui va y
+---
+- **Date et heure** : 2026-12-10 12:40
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 09:17
+- **Auteur** : Clara
+- **Prompt** : C'est fusionné, on peut passer a la suite
+---
+- **Date et heure** : 2026-12-11 09:40
+- **Auteur** : Clara
+- **Prompt** : On regroupe avec la PR-B, et tu la commite ensuite
+---
+- **Date et heure** : 2026-12-11 09:54
+- **Auteur** : Clara
+- **Prompt** : oui pousse la branche et montre moi la PR
+---
+- **Date et heure** : 2026-12-11 09:56
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 10:29
+- **Auteur** : Clara
+- **Prompt** : [sortie de `swift test` collée, omise : 99 tests passés, 2 problèmes connus]
+
+ Voila le resultat du swift test, Aida est en train de relire, Résultat du test hotspot (iPhone 14, Mac sur son partage de connexion) : le Mac n'obtient PAS d'adresse 172.20.10.x. ipconfig getifaddr en0 est vide. ifconfig en0 montre en IPv4 seulement 192.0.0.2 (adresse technique CLAT, routeur 192.0.0.1) et en IPv6 une adresse fe80, deux adresses globales et une adresse marquée clat46. Le réseau semble donc IPv6 seul pour le Mac (hypothèse, non vérifiée). Si la centrale affiche une adresse sous le QR, elle serait inutilisable. Que proposes-tu : détecter ce cas et afficher un message clair, gérer l'IPv6, ou une autre méthode que l'adresse IP ? Présente-moi les options avant de modifier le code.
+---
+- **Date et heure** : 2026-12-11 10:44
+- **Auteur** : Clara
+- **Prompt** : on va suivre ta recommendation, soit tres précis sur la marche a suivre sur les tests sur l'iphone afin que je puisse les réaliser facilement
+---
+- **Date et heure** : 2026-12-11 11:00
+- **Auteur** : Clara
+- **Prompt** : Pour le test 1, iPhone 17 operateur : buygues, 
+
+[sortie des commandes réseau collée, adresses IPv6 omises]
+
+ et sur la centrale, message en orange avec comme adresse 127.0.0.1:54 321, pour le test 2, iPhone 14 opérateur : Orange, 
+
+[sortie des commandes réseau collée, adresses IPv6 omises]
+
+ et sur la centrale, message orange et adresse affiché est la même que pour le teste 1
+---
+- **Date et heure** : 2026-12-11 11:00
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et poste le commentaire, le soucis est que la PR avait été fusionnée
+---
+- **Date et heure** : 2026-12-11 11:03
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la branche et ouvre la PR
+---
+- **Date et heure** : 2026-12-11 11:44
+- **Auteur** : Clara
+- **Prompt** : La PR est fusionnée, tu peux passer a la suivante
+---
+- **Date et heure** : 2026-12-11 12:05
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-11 12:06
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-11 12:06
+- **Auteur** : Clara
+- **Prompt** : oui, rédige le message pour Aida
+---
+- **Date et heure** : 2026-12-11 12:11
+- **Auteur** : Clara
+- **Prompt** : oui, ajoute les entrées de journal sur une branche docs
+---
