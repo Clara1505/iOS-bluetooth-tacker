@@ -152,6 +152,29 @@ struct SimulateurIPhoneTests {
         #expect(viewModel.alertesRecues.isEmpty)
     }
 
+    @Test("Comparaison des codes plus lente que le délai de la centrale : la connexion est coupée, une connexion neuve ouvre le canal")
+    func confirmationHumaineLente() async throws {
+        let (service, viewModel, export) = try await demarrer(delaiInactiviteSecondes: 1)
+        defer { service.arreterEcoute(); export.supprimer() }
+        viewModel.genererQRCodeAppairage()
+        let simulateur = SimulateurIPhone(charge: try #require(ExportQRDemo.lire(depuis: export.url)))
+        defer { simulateur.arreter() }
+        _ = try await simulateur.appairer()
+        // L'humain compare les codes pendant plus que le délai : la centrale coupe la connexion d'appairage.
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        viewModel.confirmerAppairage()
+        guard case .appaire = viewModel.etatAppairage else {
+            Issue.record("L'appairage devrait être confirmé")
+            return
+        }
+        // L'ancien enchaînement (canal sur la connexion d'appairage) échoue : la centrale l'a coupée.
+        await #expect(throws: ErreurSimulateurIPhone.self) { try await simulateur.ouvrirCanal() }
+        // Connexion neuve (comme dans la démonstration) : le canal s'ouvre et l'alerte passe.
+        try await simulateur.reconnecter()
+        try await simulateur.envoyerAlerte(niveau: .info)
+        #expect(try await attendre { viewModel.alertesRecues.count == 1 })
+    }
+
     @Test("Reconnexion : après une coupure pour inactivité, le simulateur rouvre un canal et ses alertes passent à nouveau")
     func reconnexionApresCoupure() async throws {
         // Délai d'inactivité court (1 s) pour ne pas attendre 10 s ; la règle est la même (PROTOCOLE.md §8).

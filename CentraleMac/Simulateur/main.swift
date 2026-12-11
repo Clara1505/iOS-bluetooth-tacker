@@ -43,7 +43,10 @@ func executer() async {
         dire("Appairage : code court de l'iPhone simulé = \(code)")
         dire("Comparer avec le code affiché par la centrale, cliquer sur « Confirmer » sur le Mac, puis appuyer sur Entrée ici.")
         _ = readLine()
-        try await simulateur.ouvrirCanal()
+        // La centrale coupe une connexion qui n'a pas envoyé de trame valide en 10 s (PROTOCOLE.md §8) : la comparaison
+        // des codes par un humain dure plus longtemps. On ouvre donc une connexion neuve pour le canal, comme le ferait
+        // un vrai iPhone après la confirmation.
+        try await simulateur.reconnecter()
         dire("Canal chiffré ouvert. Envoi d'une alerte fictive toutes les \(Int(intervalleAlertesSecondes)) s (Ctrl-C pour arrêter).")
     } catch {
         dire("Échec de l'appairage ou du canal : \(error)")
