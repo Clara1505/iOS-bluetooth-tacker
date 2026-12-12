@@ -922,3 +922,79 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Auteur** : Clara
 - **Prompt** : oui, prépare les entrées de journal
 ---
+---
+- **Date et heure** : 2026-12-11 18:00
+- **Auteur** : Clara
+- **Prompt** : oui, pousse le journal
+---
+- **Date et heure** : 2026-12-11 23:28
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour le texte de la PR,pqr contre je ne trouve pqs le "Tous (N)", le terminal de lq centrale n'affiche que ca : [sortie du terminal de la centrale collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 23:31
+- **Auteur** : Clara
+- **Prompt** : Normalement ca fonctionne, j'ai voulu refaire le test mais j'obtient ca : [sortie du terminal collée, omise du journal]
+---
+- **Date et heure** : 2026-12-11 23:33
+- **Auteur** : Clara
+- **Prompt** : le compteur monte bien, passe MAC8-7 en OK
+---
+- **Date et heure** : 2026-12-11 23:33
+- **Auteur** : Clara
+- **Prompt** : oui
+---
+- **Date et heure** : 2026-12-11 23:36
+- **Auteur** : Clara
+- **Prompt** : Fait un point sur le dev qui est encore a faire, puis sur tout le reste. On peut voir pour les tests avec l'airTag, j'en ai un
+---
+- **Date et heure** : 2026-12-12 12:42
+- **Auteur** : Clara
+- **Prompt** : Alors apres relecture de ce que tu propose, on a u soucis... la partie que tu considere hors demo est ce qui est le plus important, la communication entre l'iphone et le mac, c'est donc ce qu'il faut faire en priorité avant de tester l'airTag. IOS-7 est a réaliser aussi, et pareil pour les corrections de la liste de confiance. C'est ce qu'on va faire aujourd'hui, mais avant ca il y aun commentaire sur la PR-111, qui est a régler
+---
+- **Date et heure** : 2026-12-12 12:47
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et réponds à Aida
+---
+- **Date et heure** : 2026-12-12 12:48
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour le texte de la PR 111
+---
+- **Date et heure** : 2026-12-12 12:51
+- **Auteur** : Clara
+- **Prompt** : On part sur l'option 1, wi-fi commun, je ferais une video de secours dans le cas ou le wifi de l'école ne fonctionnerai pas le jour de la démo
+---
+- **Date et heure** : 2026-12-12 12:54
+- **Auteur** : Clara
+- **Prompt** : oui commence, je te transmet la reponse d'aida des que je l'ai
+---
+- **Date et heure** : 2026-12-12 13:50
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR, j'ai eu la réponse d'aida, même si elle dit apres la démo, on le fait avant [message d'Aida collé, omis du journal]
+---
+- **Date et heure** : 2026-12-12 14:53
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR et rédige le message pour Aida
+---
+- **Date et heure** : 2026-12-12 14:56
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR 1 dans un worktree, j'envoie le message
+---
+- **Date et heure** : 2026-12-12 15:48
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR, voila la réponse d'aida au dernier message qu'on lui a envoyer [message d'Aida collé, omis du journal]
+---
+- **Date et heure** : 2026-12-12 15:50
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-12 15:51
+- **Auteur** : Clara
+- **Prompt** : oui, prépare le commentaire avec le swift test
+---
+- **Date et heure** : 2026-12-12 15:55
+- **Auteur** : Clara
+- **Prompt** : oui, poste le commentaire, j'ai rejoué la demo, tous fonctionne comme avant
+---
+- **Date et heure** : 2026-12-12 15:57
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
