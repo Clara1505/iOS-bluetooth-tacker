@@ -396,6 +396,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "L'app utilise le Bluetooth uniquement pendant un contrôle de sécurité, pour détecter les traceurs à proximité";
+				INFOPLIST_KEY_NSCameraUsageDescription = "L'app utilise la caméra uniquement pour scanner le QR code de la centrale Mac lors de l'appairage";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "L'app se connecte à la centrale Mac de votre réseau local pour lui envoyer les alertes";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID protège la modification de la liste de confiance.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -436,6 +438,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "L'app utilise le Bluetooth uniquement pendant un contrôle de sécurité, pour détecter les traceurs à proximité";
+				INFOPLIST_KEY_NSCameraUsageDescription = "L'app utilise la caméra uniquement pour scanner le QR code de la centrale Mac lors de l'appairage";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "L'app se connecte à la centrale Mac de votre réseau local pour lui envoyer les alertes";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID protège la modification de la liste de confiance.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
