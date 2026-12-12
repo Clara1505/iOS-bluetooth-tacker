@@ -3,6 +3,7 @@ import Foundation
 import CryptoKit
 import Testing
 @testable import CentraleMacCore
+@testable import AntiTraceurPartage
 
 @Suite("Tests unitaires MAC-5 : Historique chiffré AES-256-GCM en RAM, intégrité et crypto-shredding")
 struct HistoriqueChiffreTests {
