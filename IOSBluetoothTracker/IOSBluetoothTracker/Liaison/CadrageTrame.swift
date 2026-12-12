@@ -3,36 +3,19 @@
 //  IOSBluetoothTracker
 //
 
+import AntiTraceurPartage
 import Foundation
 
 /// Types de trame du protocole iPhone ↔ Mac (`docs/securite/PROTOCOLE.md` §3.2).
 ///
-/// Une trame est `[4 octets : taille N][1 octet : type][corps]`, avec `N` = type + corps, `2 ≤ N ≤ 65 536`.
-enum TypeTrame: UInt8 {
-    /// iPhone → Mac : demande d'appairage signée (JSON).
-    case demandeAppairage = 0x01
-    /// Mac → iPhone : réponse d'appairage (JSON).
-    case reponseAppairage = 0x02
-    /// iPhone → Mac : échange ECDH éphémère signé (JSON).
-    case echangeECDHIPhone = 0x03
-    /// Mac → iPhone : réponse ECDH (JSON).
-    case reponseECDHMac = 0x04
-    /// iPhone → Mac : événement signé et chiffré AES-GCM (octets bruts, pas de réponse).
-    case blocChiffre = 0x05
+/// Même type que celui de la centrale : il vient de la bibliothèque partagée `AntiTraceurPartage`
+/// (valeurs d'octet et bornes de taille définies à un seul endroit, relues par Aida).
+typealias TypeTrame = TypeTrameTCP
 
+extension TypeTrameTCP {
     /// Vrai pour les types que l'iPhone envoie (le sens contraire est refusé à la réception).
-    var estEnvoyeParLIPhone: Bool {
-        switch self {
-        case .demandeAppairage, .echangeECDHIPhone, .blocChiffre: return true
-        case .reponseAppairage, .reponseECDHMac: return false
-        }
-    }
-
-    /// Taille minimale du corps, en octets (29 = nonce 12 + 1 octet chiffré + étiquette 16 pour un bloc chiffré).
-    var tailleCorpsMin: Int { self == .blocChiffre ? 29 : 1 }
-
-    /// Taille maximale du corps, en octets (1 024 pour un JSON, 65 535 pour un bloc chiffré).
-    var tailleCorpsMax: Int { self == .blocChiffre ? CadrageTrame.tailleMaxMessage - 1 : 1_024 }
+    /// C'est exactement l'ensemble des types que la centrale accepte de recevoir.
+    var estEnvoyeParLIPhone: Bool { estRecevableParLeMac }
 }
 
 /// Erreurs de cadrage d'une trame (envoi ou réception).
@@ -47,14 +30,18 @@ enum ErreurCadrage: Error, Equatable {
     case corpsHorsBornes
 }
 
-/// Encodage et validation du cadrage TCP, sans état, côté iPhone. Même format que la centrale (`CadrageTrameTCP`).
+/// Encodage et validation du cadrage TCP, côté iPhone.
+///
+/// L'en-tête de taille (4 octets grand-boutiste) est écrit et lu par `CadrageTrameTCP`, la même fonction que la
+/// centrale (bibliothèque partagée). Ce fichier n'ajoute que ce qui est propre au sens iPhone → Mac :
+/// l'iPhone n'envoie que les types `0x01`, `0x03` et `0x05`, et ne reçoit que `0x02` et `0x04`.
 enum CadrageTrame {
     /// Taille de l'en-tête de longueur, en octets.
-    static let tailleEntete = 4
+    static let tailleEntete = CadrageTrameTCP.tailleEntete
     /// Taille maximale d'un message (type + corps), en octets.
-    static let tailleMaxMessage = 65_536
+    static let tailleMaxMessage = Int(CadrageTrameTCP.tailleMaxMessage)
     /// Taille minimale d'un message : le type et au moins un octet de corps.
-    static let tailleMinMessage = 2
+    static let tailleMinMessage = Int(CadrageTrameTCP.tailleMinMessage)
 
     /// Construit une trame à envoyer : en-tête de taille (4 octets, grand-boutiste), type, corps.
     ///
@@ -68,15 +55,12 @@ enum CadrageTrame {
         guard corps.count >= type.tailleCorpsMin, corps.count <= type.tailleCorpsMax else {
             throw ErreurCadrage.corpsHorsBornes
         }
-        let taille = UInt32(corps.count + 1)
-        var trame = Data()
-        trame.append(UInt8((taille >> 24) & 0xFF))
-        trame.append(UInt8((taille >> 16) & 0xFF))
-        trame.append(UInt8((taille >> 8) & 0xFF))
-        trame.append(UInt8(taille & 0xFF))
-        trame.append(type.rawValue)
-        trame.append(corps)
-        return trame
+        do {
+            return try CadrageTrameTCP.encapsuler(type: type, corps: corps)
+        } catch {
+            // Ne peut pas arriver après les contrôles ci-dessus ; échec en sécurité si le cadrage partagé refuse.
+            throw ErreurCadrage.corpsHorsBornes
+        }
     }
 
     /// Valide l'en-tête de taille reçu, **avant** de lire ou d'allouer le contenu (D2).
@@ -85,12 +69,12 @@ enum CadrageTrame {
     /// - Returns: la taille `N` (type + corps), entre 2 et 65 536.
     /// - Throws: `ErreurCadrage.tailleInvalide`.
     static func validerEnteteTaille(_ entete: Data) throws -> Int {
-        guard entete.count == tailleEntete else { throw ErreurCadrage.tailleInvalide }
-        // Assemblage explicite des 4 octets : pas de lecture non alignée, pas de force unwrap.
-        let octets = [UInt8](entete)
-        let taille = (Int(octets[0]) << 24) | (Int(octets[1]) << 16) | (Int(octets[2]) << 8) | Int(octets[3])
-        guard taille >= tailleMinMessage, taille <= tailleMaxMessage else { throw ErreurCadrage.tailleInvalide }
-        return taille
+        do {
+            return try CadrageTrameTCP.validerEnteteTaille(entete)
+        } catch {
+            // En-tête incomplet, taille < 2 ou > 65 536 : toutes les erreurs du cadrage partagé sont des tailles invalides.
+            throw ErreurCadrage.tailleInvalide
+        }
     }
 
     /// Valide une trame reçue du Mac (type + corps), avant tout traitement du corps.
