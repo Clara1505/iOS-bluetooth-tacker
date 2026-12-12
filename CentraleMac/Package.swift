@@ -24,9 +24,14 @@ let package = Package(
             targets: ["SimulateurIPhone"]
         )
     ],
+    dependencies: [
+        // Crypto, modèles et trames partagés avec l'iPhone (déplacés sans changement de contenu).
+        .package(path: "../Partage")
+    ],
     targets: [
         .target(
             name: "CentraleMacCore",
+            dependencies: [.product(name: "AntiTraceurPartage", package: "Partage")],
             path: ".",
             exclude: [
                 "App",
@@ -36,8 +41,6 @@ let package = Package(
                 "Package.swift"
             ],
             sources: [
-                "Crypto",
-                "Models",
                 "Services",
                 "ViewModels",
                 "Views"
@@ -62,7 +65,10 @@ let package = Package(
         ),
         .testTarget(
             name: "CentraleMacTests",
-            dependencies: ["CentraleMacCore", "SimulateurKit"],
+            dependencies: [
+                "CentraleMacCore", "SimulateurKit",
+                .product(name: "AntiTraceurPartage", package: "Partage")
+            ],
             path: "Tests"
         )
     ]
