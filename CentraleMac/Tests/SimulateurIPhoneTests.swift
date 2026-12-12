@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 @testable import CentraleMacCore
+import SimulateurKit
 
 /// Tests de la PR E de MAC-8 : export du QR pour la démonstration et simulateur d'iPhone contre la vraie centrale.
 /// Données fictives, bouclage uniquement.

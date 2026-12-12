@@ -1,5 +1,6 @@
 import Foundation
 import CentraleMacCore
+import SimulateurKit
 
 // Simulateur d'iPhone pour la démonstration (PR E de MAC-8). Ce n'est PAS du code iPhone : il joue, depuis le Mac, le rôle
 // de l'iPhone contre la vraie centrale. Données fictives uniquement. Voir `docs/securite/PROTOCOLE.md`.

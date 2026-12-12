@@ -2,6 +2,7 @@
 import Foundation
 import Network
 import CryptoKit
+import CentraleMacCore
 
 /// Erreurs du simulateur d'iPhone (client de démonstration).
 public enum ErreurSimulateurIPhone: Error, Equatable, CustomStringConvertible {
