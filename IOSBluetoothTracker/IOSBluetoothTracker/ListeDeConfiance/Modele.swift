@@ -67,6 +67,10 @@ enum ErreurListeDeConfiance: Error, Equatable {
     case authentificationEchouee
     /// Erreur d'un composant système (Keychain, Secure Enclave).
     case erreurSysteme
+    /// L'appareil (même identifiant haché) est déjà dans la liste : l'ajout est refusé (pas de doublon).
+    case appareilDejaPresent
+    /// La liste contient déjà le nombre maximal d'appareils : l'ajout est refusé.
+    case listePleine
 }
 
 /// Erreurs de validation d'un nom d'appareil.

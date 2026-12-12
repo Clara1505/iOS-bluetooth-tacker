@@ -133,10 +133,10 @@ struct MigrationIOS15Tests {
 private final class StockageVide: StockageListeDeConfiance {
     private var contenu = ContenuListe()
     func lire() throws -> ContenuListe { contenu }
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         var copie = contenu
         copie.ajouterHistorique(entree)
-        transformation(&copie)
+        try transformation(&copie)
         contenu = copie
     }
     func reinitialiser() throws { contenu = ContenuListe() }

@@ -195,7 +195,7 @@ private final class StockageFictif: StockageListeDeConfiance {
         return contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {}
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {}
 
     func reinitialiser() throws {}
 }

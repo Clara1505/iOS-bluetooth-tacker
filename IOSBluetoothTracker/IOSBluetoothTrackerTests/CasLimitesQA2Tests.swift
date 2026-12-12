@@ -15,10 +15,10 @@ private final class FauxStockageQA2: StockageListeDeConfiance {
         contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         var copie = contenu
         copie.ajouterHistorique(entree)
-        transformation(&copie)
+        try transformation(&copie)
         contenu = copie
     }
 
@@ -229,11 +229,11 @@ struct CasLimitesQA2Tests {
         }
     }
 
-    // MARK: - 4. Décisions de Clara du 09/12/2026 sur la liste de confiance : problèmes connus (withKnownIssue)
+    // MARK: - 4. Décisions de Clara du 09/12/2026 sur la liste de confiance (corrigées)
     //
-    // Comportement attendu (décidé) : refuser les doublons, plafonner la liste à 100 appareils, valider le nom à la suppression.
-    // Ces tests passent aujourd'hui avec un problème connu signalé ; ils échoueront quand le code sera corrigé :
-    // retirer alors l'enveloppe `withKnownIssue`. Correction à faire dans une PR séparée (TRU).
+    // Comportement décidé : refuser les doublons, plafonner la liste à 100 appareils, valider le nom à la suppression.
+    // Ces trois tests étaient des problèmes connus (`withKnownIssue`) tant que le code n'était pas corrigé ;
+    // l'enveloppe est retirée : ils vérifient maintenant le vrai comportement.
 
     private let dateFixe = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -246,10 +246,8 @@ struct CasLimitesQA2Tests {
         #expect(premier == .reussie)
 
         let second = try modificateur.ajouterAppareil(nomBrut: "Casque", idHache: id, date: dateFixe, mode: .biometrie)
-        withKnownIssue("Le doublon est accepté : 2 entrées pour le même identifiant, et une suppression retire les deux") {
-            #expect(second != .reussie)
-            #expect(stockage.contenu.appareils.count == 1)
-        }
+        #expect(second == .refuseDoublon)
+        #expect(stockage.contenu.appareils.count == 1)
     }
 
     @Test("La liste de confiance est plafonnée à 100 appareils : le 101e est refusé")
@@ -261,10 +259,8 @@ struct CasLimitesQA2Tests {
             let id = withUnsafeBytes(of: UInt32(i)) { Data($0) }
             dernier = try modificateur.ajouterAppareil(nomBrut: "A\(i)", idHache: id, date: dateFixe, mode: .code)
         }
-        withKnownIssue("Aucun plafond : le 101e appareil est accepté (5 000 acceptés lors de l'exploration)") {
-            #expect(dernier != .reussie)
-            #expect(stockage.contenu.appareils.count == 100)
-        }
+        #expect(dernier == .refuseListePleine)
+        #expect(stockage.contenu.appareils.count == 100)
     }
 
     @Test("Le nom écrit dans l'historique lors d'une suppression est validé (pas de retour à la ligne, 15 caractères au plus)")
@@ -272,12 +268,82 @@ struct CasLimitesQA2Tests {
         let stockage = FauxStockageQA2()
         let modificateur = ModificateurListeDeConfiance(stockage: stockage)
         let nomPiege = String(repeating: "Z", count: 100_000) + "\n\u{202E}"
-        _ = modificateur.supprimerAppareil(nomAppareil: nomPiege, idHache: Data([9]), date: dateFixe, mode: .code)
+        let resultat = modificateur.supprimerAppareil(nomAppareil: nomPiege, idHache: Data([9]), date: dateFixe, mode: .code)
 
-        withKnownIssue("Le nom n'est pas validé : 100 002 caractères avec retour à la ligne stockés dans l'historique") {
-            let nomStocke = stockage.contenu.historique.last?.nomAppareil ?? ""
-            #expect(nomStocke.count <= NomAppareil.longueurMax)
-            #expect(!nomStocke.contains("\n"))
+        // La suppression a lieu quand même (retirer un appareil de confiance est une action prudente).
+        #expect(resultat == .reussie)
+        let nomStocke = stockage.contenu.historique.last?.nomAppareil ?? ""
+        #expect(nomStocke == ModificateurListeDeConfiance.nomHistoriqueParDefaut)
+        #expect(nomStocke.count <= NomAppareil.longueurMax)
+        #expect(!nomStocke.contains("\n"))
+    }
+
+    // MARK: - 5. Limites et refus de la liste de confiance (cas limites ajoutés avec la correction)
+
+    /// Ajoute `n` appareils fictifs distincts.
+    private func remplir(_ modificateur: ModificateurListeDeConfiance, avec n: Int) throws {
+        for i in 0..<n {
+            let id = withUnsafeBytes(of: UInt32(i)) { Data($0) }
+            _ = try modificateur.ajouterAppareil(nomBrut: "A\(i)", idHache: id, date: dateFixe, mode: .code)
         }
+    }
+
+    @Test("Le 100e appareil est accepté (limite exacte)")
+    func centiemeAppareilAccepte() throws {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        try remplir(modificateur, avec: 99)
+        let id = Data([0xAA])
+        let resultat = try modificateur.ajouterAppareil(nomBrut: "Dernier", idHache: id, date: dateFixe, mode: .code)
+        #expect(resultat == .reussie)
+        #expect(stockage.contenu.appareils.count == 100)
+    }
+
+    @Test("Un refus ne laisse aucune trace : ni appareil, ni entrée d'historique")
+    func refusSansTrace() throws {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        try remplir(modificateur, avec: 100)
+        let historiqueAvant = stockage.contenu.historique.count
+
+        let plein = try modificateur.ajouterAppareil(nomBrut: "Trop", idHache: Data([0xBB]), date: dateFixe, mode: .code)
+        let doublon = try modificateur.ajouterAppareil(
+            nomBrut: "Copie", idHache: withUnsafeBytes(of: UInt32(0)) { Data($0) }, date: dateFixe, mode: .code
+        )
+        #expect(plein == .refuseListePleine)
+        #expect(doublon == .refuseDoublon)
+        #expect(stockage.contenu.appareils.count == 100)
+        #expect(stockage.contenu.historique.count == historiqueAvant)
+    }
+
+    @Test("Après une suppression, la place est libre et l'identifiant retiré n'est plus un doublon")
+    func placeLibereeApresSuppression() throws {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        try remplir(modificateur, avec: 100)
+        let idRetire = withUnsafeBytes(of: UInt32(5)) { Data($0) }
+        #expect(modificateur.supprimerAppareil(nomAppareil: "A5", idHache: idRetire, date: dateFixe, mode: .code) == .reussie)
+        #expect(stockage.contenu.appareils.count == 99)
+
+        // Le même identifiant peut revenir une fois retiré.
+        let retour = try modificateur.ajouterAppareil(nomBrut: "Retour", idHache: idRetire, date: dateFixe, mode: .code)
+        #expect(retour == .reussie)
+        // La liste est de nouveau pleine.
+        let trop = try modificateur.ajouterAppareil(nomBrut: "Neuf", idHache: Data([0xCC]), date: dateFixe, mode: .code)
+        #expect(trop == .refuseListePleine)
+    }
+
+    @Test("Un nom valide à la suppression est conservé tel quel dans l'historique")
+    func nomValideConserve() {
+        let stockage = FauxStockageQA2()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        _ = modificateur.supprimerAppareil(nomAppareil: "Sac a dos", idHache: Data([1]), date: dateFixe, mode: .code)
+        #expect(stockage.contenu.historique.last?.nomAppareil == "Sac a dos")
+    }
+
+    @Test("Les deux refus ont un message clair pour l'utilisateur")
+    func messagesDeRefus() {
+        #expect(ResultatModificationListe.refuseDoublon.messageUtilisateur?.contains("déjà") == true)
+        #expect(ResultatModificationListe.refuseListePleine.messageUtilisateur?.contains("100") == true)
     }
 }

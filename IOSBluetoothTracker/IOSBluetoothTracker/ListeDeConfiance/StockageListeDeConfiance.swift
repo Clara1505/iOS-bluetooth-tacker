@@ -13,9 +13,11 @@ protocol StockageListeDeConfiance {
     /// La Secure Enclave demande la biométrie (Face ID ou Touch ID) ou le code de l'iPhone avant de signer.
     /// - Parameters:
     ///   - entree: entrée d'historique correspondant à la modification.
-    ///   - transformation: modification à appliquer au contenu.
-    /// - Throws: `ErreurListeDeConfiance.authentificationEchouee` si l'utilisateur n'a pas été authentifié.
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws
+    ///   - transformation: modification à appliquer au contenu. Elle peut refuser la modification en levant une erreur
+    ///     (doublon, liste pleine) : rien n'est alors chiffré, signé ni écrit, et l'authentification n'est pas demandée.
+    /// - Throws: `ErreurListeDeConfiance.authentificationEchouee` si l'utilisateur n'a pas été authentifié,
+    ///   ou l'erreur levée par la transformation.
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws
 
     /// Supprime le fichier de la liste et toutes les clés associées (premier lancement après installation).
     func reinitialiser() throws
@@ -90,10 +92,10 @@ final class StockageListeDeConfianceSecure: StockageListeDeConfiance {
         return contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         var contenu = try lire()
         contenu.ajouterHistorique(entree)
-        transformation(&contenu)
+        try transformation(&contenu)
 
         try creerClesSiAbsentes()
 

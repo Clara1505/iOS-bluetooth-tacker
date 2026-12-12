@@ -50,6 +50,19 @@ struct EnrolementVue: View {
                     Label("Authentification refusée : l'appareil n'a pas été ajouté.", systemImage: "xmark.octagon")
                         .foregroundStyle(.red)
                 }
+            case .dejaDansLaListe:
+                Section {
+                    Label("Cet appareil est déjà dans votre liste.", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            case .listePleine:
+                Section {
+                    Label(
+                        "Votre liste est pleine (\(ModificateurListeDeConfiance.plafondAppareils) appareils au maximum). Retirez un appareil pour en ajouter un autre.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .foregroundStyle(.orange)
+                }
             case .erreur:
                 Section {
                     Label("Une erreur est survenue : l'appareil n'a pas été ajouté.", systemImage: "xmark.octagon")
