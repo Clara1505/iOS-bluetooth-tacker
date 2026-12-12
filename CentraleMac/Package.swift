@@ -17,6 +17,11 @@ let package = Package(
         .executable(
             name: "CentraleMacApp",
             targets: ["CentraleMacApp"]
+        ),
+        // Simulateur d'iPhone pour la démonstration (client TCP, données fictives).
+        .executable(
+            name: "SimulateurIPhone",
+            targets: ["SimulateurIPhone"]
         )
     ],
     targets: [
@@ -26,6 +31,8 @@ let package = Package(
             exclude: [
                 "App",
                 "Tests",
+                "Simulateur",
+                "SimulateurKit",
                 "Package.swift"
             ],
             sources: [
@@ -41,9 +48,21 @@ let package = Package(
             dependencies: ["CentraleMacCore"],
             path: "App"
         ),
+        // Bibliothèque du simulateur d'iPhone, SÉPARÉE de la centrale : l'app de la centrale n'embarque pas ce code
+        // (revue d'Aida, PR E). Seuls l'exécutable du simulateur et les tests en dépendent.
+        .target(
+            name: "SimulateurKit",
+            dependencies: ["CentraleMacCore"],
+            path: "SimulateurKit"
+        ),
+        .executableTarget(
+            name: "SimulateurIPhone",
+            dependencies: ["CentraleMacCore", "SimulateurKit"],
+            path: "Simulateur"
+        ),
         .testTarget(
             name: "CentraleMacTests",
-            dependencies: ["CentraleMacCore"],
+            dependencies: ["CentraleMacCore", "SimulateurKit"],
             path: "Tests"
         )
     ]

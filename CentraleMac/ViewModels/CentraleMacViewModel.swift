@@ -38,8 +38,15 @@ public final class CentraleMacViewModel {
     public private(set) var etatServeur: EtatServeurCentrale = .arrete
     /// État courant de l'appairage par QR code et de la vérification d'empreinte (`MAC-2`).
     public private(set) var etatAppairage: EtatAppairageMac = .nonAppaire {
-        didSet { synchroniserTypesAcceptes() }
+        didSet {
+            synchroniserTypesAcceptes()
+            // Le fichier de démonstration n'existe que tant que le QR est affiché (voir `ExportQRDemo`).
+            if case .qrCodeAffiche = etatAppairage {} else { exportQRDemo?.supprimer() }
+        }
     }
+    /// Export du QR vers un fichier temporaire pour le simulateur d'iPhone (démonstration). `nil` hors démonstration :
+    /// la centrale n'écrit alors rien sur le disque (MAC-7).
+    public var exportQRDemo: ExportQRDemo?
     /// État courant du canal chiffré ECDH + HKDF + AES-256-GCM (`MAC-3`).
     public private(set) var etatCanalChiffre: EtatCanalChiffreMac = .ferme {
         didSet { synchroniserTypesAcceptes() }
@@ -180,6 +187,9 @@ public final class CentraleMacViewModel {
                 port: port
             )
             etatAppairage = serviceAppairage.etat
+            if case .qrCodeAffiche(let chargeQR, _) = etatAppairage {
+                exportQRDemo?.ecrire(chargeQR)
+            }
         } catch {
             etatAppairage = .rejete(raison: "Impossible de générer le QR code d'appairage.")
         }
@@ -386,6 +396,7 @@ public final class CentraleMacViewModel {
     ///
     /// Coupe l'écouteur TCP et détruit l'intégralité de l'historique chiffré et des clés en mémoire vive.
     public func purgerLorsDeLaFermeture() {
+        exportQRDemo?.supprimer()
         purgerHistoriqueSession(motif: .fermetureApplication, arreterReseau: true)
     }
 

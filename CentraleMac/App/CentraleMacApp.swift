@@ -13,9 +13,18 @@ import AppKit
 /// et sont purgées automatiquement à la fermeture de l'application (`MAC-7`, remarque `C3`).
 @main
 struct CentraleMacApplication: App {
-    @State private var viewModel = CentraleMacViewModel(
-        serviceReception: ServiceReceptionAlertes()
-    )
+    @State private var viewModel: CentraleMacViewModel = {
+        let viewModel = CentraleMacViewModel(serviceReception: ServiceReceptionAlertes())
+        // Mode démonstration (`--demo`) : le QR est aussi écrit dans un fichier temporaire (0600) lu par le simulateur d'iPhone.
+        // Sans cet argument, la centrale n'écrit rien sur le disque (MAC-7).
+        if CommandLine.arguments.contains("--demo") {
+            viewModel.exportQRDemo = ExportQRDemo()
+            // La centrale écoute dès le lancement : le QR affiché porte alors le bon port (sinon il porte un port par défaut
+            // sur lequel personne n'écoute, et le simulateur ne peut pas se connecter).
+            viewModel.demarrerCentrale()
+        }
+        return viewModel
+    }()
 
     init() {
         #if canImport(AppKit)
