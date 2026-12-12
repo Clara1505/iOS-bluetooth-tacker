@@ -13,11 +13,11 @@ private final class StockageEnMemoire: StockageListeDeConfiance {
         return contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         if let erreurModifier { throw erreurModifier }
         var copie = contenu
         copie.ajouterHistorique(entree)
-        transformation(&copie)
+        try transformation(&copie)
         contenu = copie
     }
 

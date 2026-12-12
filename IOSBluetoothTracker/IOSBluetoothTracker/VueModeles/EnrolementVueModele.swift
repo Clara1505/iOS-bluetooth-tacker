@@ -12,6 +12,10 @@ final class EnrolementVueModele: ObservableObject {
         case termine
         case nomInvalide(ErreurNomAppareil)
         case authentificationRefusee
+        /// L'appareil est déjà dans la liste.
+        case dejaDansLaListe
+        /// La liste a atteint le nombre maximal d'appareils.
+        case listePleine
         case erreur
     }
 
@@ -60,6 +64,10 @@ final class EnrolementVueModele: ObservableObject {
                 etat = .authentificationRefusee
             case .erreurSysteme:
                 etat = .erreur
+            case .refuseDoublon:
+                etat = .dejaDansLaListe
+            case .refuseListePleine:
+                etat = .listePleine
             }
         } catch let erreur as ErreurNomAppareil {
             etat = .nomInvalide(erreur)

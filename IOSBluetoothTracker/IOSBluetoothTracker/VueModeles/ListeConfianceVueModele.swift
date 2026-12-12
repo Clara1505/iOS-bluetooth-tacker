@@ -69,6 +69,10 @@ extension ResultatModificationListe {
             return "Authentification refusée : la liste n'a pas été modifiée."
         case .erreurSysteme:
             return "Une erreur est survenue : la liste n'a pas été modifiée."
+        case .refuseDoublon:
+            return "Cet appareil est déjà dans la liste : elle n'a pas été modifiée."
+        case .refuseListePleine:
+            return "La liste est pleine (\(ModificateurListeDeConfiance.plafondAppareils) appareils au maximum) : elle n'a pas été modifiée."
         }
     }
 }

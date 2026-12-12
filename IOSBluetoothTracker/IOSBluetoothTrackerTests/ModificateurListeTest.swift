@@ -12,14 +12,14 @@ private final class FauxStockage: StockageListeDeConfiance {
         contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         appelsModifier += 1
         if let erreur = erreurARenvoyer {
             throw erreur
         }
         var copie = contenu
         copie.ajouterHistorique(entree)
-        transformation(&copie)
+        try transformation(&copie)
         contenu = copie
     }
 

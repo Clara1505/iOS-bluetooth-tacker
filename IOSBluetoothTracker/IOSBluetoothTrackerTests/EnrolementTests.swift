@@ -14,12 +14,12 @@ private final class StockageEnMemoire: StockageListeDeConfiance {
         return contenu
     }
 
-    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) -> Void) throws {
+    func modifier(entree: EntreeHistorique, _ transformation: (inout ContenuListe) throws -> Void) throws {
         appelsModifier += 1
         if let erreurModifier { throw erreurModifier }
         var copie = contenu
         copie.ajouterHistorique(entree)
-        transformation(&copie)
+        try transformation(&copie)
         contenu = copie
     }
 
@@ -97,6 +97,40 @@ struct EnrolementTests {
 
         #expect(vueModele.etat == .authentificationRefusee)
         #expect(stockage.contenu.appareils.isEmpty)
+    }
+
+    @Test("Enrôler deux fois le même appareil : le second ajout est refusé et signalé")
+    func doublonSignale() {
+        let stockage = StockageEnMemoire()
+        let vueModele = fabriquer(stockage)
+        let appareil = unAppareil()
+        vueModele.nomSaisi = "Sac"
+        vueModele.enroler(appareil)
+        #expect(vueModele.etat == .termine)
+
+        vueModele.recommencer()
+        vueModele.nomSaisi = "Autre nom"
+        vueModele.enroler(appareil)
+
+        #expect(vueModele.etat == .dejaDansLaListe)
+        #expect(stockage.contenu.appareils.count == 1)
+    }
+
+    @Test("Liste pleine : l'ajout est refusé et signalé")
+    func listePleineSignalee() throws {
+        let stockage = StockageEnMemoire()
+        let modificateur = ModificateurListeDeConfiance(stockage: stockage)
+        for i in 0..<ModificateurListeDeConfiance.plafondAppareils {
+            let id = withUnsafeBytes(of: UInt32(i)) { Data($0) }
+            _ = try modificateur.ajouterAppareil(nomBrut: "A\(i)", idHache: id, date: Date(timeIntervalSince1970: 1_800_000_000), mode: .code)
+        }
+        let vueModele = fabriquer(stockage)
+        vueModele.nomSaisi = "Sac"
+
+        vueModele.enroler(unAppareil())
+
+        #expect(vueModele.etat == .listePleine)
+        #expect(stockage.contenu.appareils.count == ModificateurListeDeConfiance.plafondAppareils)
     }
 
     @Test("Une erreur système est signalée")
