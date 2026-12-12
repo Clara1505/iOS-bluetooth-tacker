@@ -13,8 +13,17 @@ struct BalayageVue: View {
     ///   - service: service de balayage à utiliser.
     ///   - verificateur: vérificateur de la liste de confiance, ou `nil` si elle n'est pas disponible
     ///     (tout appareil est alors traité comme inconnu).
-    init(service: any ServiceBalayage, verificateur: VerificateurConfiance? = nil) {
-        _vueModele = StateObject(wrappedValue: BalayageVueModele(service: service, verificateur: verificateur))
+    ///   - servicePosition: service de position (IOS-7), ou `nil` pour un contrôle sans position.
+    init(
+        service: any ServiceBalayage,
+        verificateur: VerificateurConfiance? = nil,
+        servicePosition: (any ServicePosition)? = nil
+    ) {
+        _vueModele = StateObject(wrappedValue: BalayageVueModele(
+            service: service,
+            verificateur: verificateur,
+            servicePosition: servicePosition
+        ))
     }
 
     var body: some View {
@@ -38,6 +47,12 @@ struct BalayageVue: View {
                         systemImage: "exclamationmark.triangle"
                     )
                     .foregroundStyle(.orange)
+                }
+                // Seul l'état est affiché, jamais les coordonnées (I2, I3).
+                if vueModele.position != nil {
+                    Label("Position relevée pour ce contrôle", systemImage: "location")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 if appareils.isEmpty {
                     Text("Aucun appareil détecté")
