@@ -94,6 +94,21 @@ struct ValidationTexteQRTests {
     }
 }
 
+/// Drapeau à usage unique, sûr entre threads : `prendre()` ne renvoie `true` qu'au premier appel.
+/// Remplace une variable capturée et modifiée depuis un gestionnaire concurrent (avertissement Swift 6).
+private final class DrapeauUnique: @unchecked Sendable {
+    private let verrou = NSLock()
+    private var pris = false
+
+    /// - Returns: `true` la première fois, `false` ensuite.
+    func prendre() -> Bool {
+        verrou.lock(); defer { verrou.unlock() }
+        if pris { return false }
+        pris = true
+        return true
+    }
+}
+
 /// Faux serveur TCP local pour tester le vrai client sans centrale.
 private final class ServeurDeTest: @unchecked Sendable {
     private let ecouteur: NWListener
@@ -105,14 +120,16 @@ private final class ServeurDeTest: @unchecked Sendable {
 
     var recu: Data { verrou.lock(); defer { verrou.unlock() }; return _recu }
 
+    /// Nombre de connexions acceptées. Fonction synchrone : le verrou ne doit pas être pris dans une fonction `async`.
+    private var nombreDeConnexions: Int { verrou.lock(); defer { verrou.unlock() }; return connexions.count }
+
     init() throws {
         ecouteur = try NWListener(using: .tcp, on: .any)
     }
 
     func demarrer() async throws {
         try await withCheckedThrowingContinuation { (suite: CheckedContinuation<Void, Error>) in
-            let verrouReprise = NSLock()
-            var repris = false
+            let reprise = DrapeauUnique()
             ecouteur.newConnectionHandler = { [weak self] connexion in
                 guard let self = self else { return }
                 self.verrou.lock(); self.connexions.append(connexion); self.verrou.unlock()
@@ -120,15 +137,15 @@ private final class ServeurDeTest: @unchecked Sendable {
                 self.lire(connexion)
             }
             ecouteur.stateUpdateHandler = { [weak self] etat in
-                verrouReprise.lock(); defer { verrouReprise.unlock() }
-                guard !repris else { return }
-                if case .ready = etat {
-                    repris = true
+                guard case .ready = etat else {
+                    if case .failed = etat, reprise.prendre() {
+                        suite.resume(throwing: ErreurClientCentrale.connexionImpossible)
+                    }
+                    return
+                }
+                if reprise.prendre() {
                     self?.port = self?.ecouteur.port?.rawValue ?? 0
                     suite.resume()
-                } else if case .failed = etat {
-                    repris = true
-                    suite.resume(throwing: ErreurClientCentrale.connexionImpossible)
                 }
             }
             ecouteur.start(queue: file)
@@ -154,8 +171,7 @@ private final class ServeurDeTest: @unchecked Sendable {
     func attendreConnexion() async -> Bool {
         let fin = Date().addingTimeInterval(5)
         while Date() < fin {
-            verrou.lock(); let nombre = connexions.count; verrou.unlock()
-            if nombre > 0 { return true }
+            if nombreDeConnexions > 0 { return true }
             try? await Task.sleep(nanoseconds: 20_000_000)
         }
         return false
