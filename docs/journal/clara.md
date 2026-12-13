@@ -1214,3 +1214,23 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 18:55
 - **Auteur** : Clara
 - **Prompt** : oui, prépare les entrées de journal
+---
+- **Date et heure** : 2026-12-13 18:55
+- **Auteur** : Clara
+- **Prompt** : oui
+---
+- **Date et heure** : 2026-12-13 18:57
+- **Auteur** : Clara
+- **Prompt** : Avant de terminer pour aujourd'hui, rien n'est encore fait pour la liste de confiance ? Si c'est déjà fait, il faut qu'on fasse les tests en attendant Aida, et ensuite on pourra s'arrêter pour aujourd'hui
+---
+- **Date et heure** : 2026-12-13 19:15
+- **Auteur** : Clara
+- **Prompt** : 4-1 ok, TRU2 ok, 3 par contre impossible d'ajouter un appareil
+---
+- **Date et heure** : 2026-12-13 19:18
+- **Auteur** : Clara
+- **Prompt** : le message « une erreur est survenue : l'appareil n'a pas été ajouté », l'iPhone n'a pas de code, ni Touch ID activé
+---
+- **Date et heure** : 2026-12-13 19:25
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour les descriptions, ça fonctionne maintenant qu'il y a Touch ID, l'appareil enregistré est nommé comme de confiance, si je ne mets pas de nom je ne peux pas ajouter, pas de bouton pour un appareil déjà ajouté, la liste contient bien mes appareils, le retrait de l'appareil fonctionne aussi, tout comme l'ajout dans l'historique. Autre chose à faire en attendant Aida ?
