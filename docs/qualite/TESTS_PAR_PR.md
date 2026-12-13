@@ -292,3 +292,23 @@ Aucun résultat de la colonne « Attendu (hypothèse) » n'est constaté tant qu
 **Premier essai du 13/12 :** « Centrale injoignable » alors que les deux appareils étaient sur le même Wi-Fi (pare-feu du Mac désactivé et centrale à l'écoute sur toutes les interfaces, vérifiés). **Cause confirmée par Clara : la permission « Réseau local » de l'iPhone.** Explication probable (hypothèse, non testée) : le client de #115 abandonne la connexion dès l'état `.waiting`, que iOS utilise pendant la fenêtre de permission, donc le premier essai échoue tant que la permission n'est pas accordée. À prévoir pour la démo : accorder la permission **avant** la démonstration, sur l'iPhone qui sera utilisé. Un correctif (patience sur `.waiting`) est proposé à l'équipe, pas codé.
 
 **Limites connues.** La mise en page des écrans n'a pas été vérifiée par un test (le bouton, la caméra et les messages ont été vus par Clara le 13/12, sans remarque consignée). **Constat du 13/12 : la liste de confiance n'est accessible depuis aucun écran de l'app** (`EnrolementVue` et `ListeConfianceVue` ne sont utilisées nulle part dans l'app, vérifié par recherche dans les sources) : on ne peut donc pas enrôler un appareil à la main, ce qui empêche aussi LIA-8 avec la liste de confiance ; les corrections de #119 ne sont couvertes que par les tests automatiques. Le plafond de 20 alertes par contrôle est une proposition de Claude, pas une décision de l'équipe. Un contrôle sans appareil inconnu n'envoie rien. L'envoi de la position à la centrale est hors périmètre (décidé). RT4-F3 reste ouvert. Deux mutations sur 13 ne sont pas détectées (gardes redondantes, voir #126).
+
+## 15. Liste de confiance branchée sur les écrans (branche `feat/TRU-1-ecrans-liste-de-confiance`), 13/12/2026
+
+Aucun résultat de ce paragraphe n'est constaté : les attendus sont des hypothèses, d'après des tests sur un harnais macOS (authentification simulée) et la compilation pour iOS 15. À faire par Clara sur l'iPhone 7, avec la branche de cette PR (qui contient #126). L'iPhone doit avoir un code de verrouillage ; Touch ID est utilisé s'il est réglé.
+
+| ID | À faire | Attendu (hypothèse) | Résultat |
+|---|---|---|---|
+| TRU4-1 | ⌘U sur l'iPhone 7 : `ServicesListeDeConfianceTests` (11) et les tests de la liaison | Tous passent | À faire |
+| TRU4-2 | Lancer un contrôle avec un appareil à toi à proximité (un objet à toi qui émet en Bluetooth) ; sur sa ligne, toucher « C'est le mien » | L'écran « Nouvel appareil » s'ouvre, l'avertissement « N'ajoutez que vos propres appareils » est affiché | À faire |
+| TRU4-3 | Saisir un nom valide (ex. « Sac bleu »), toucher « Ajouter à ma liste » | L'invite Touch ID ou code apparaît ; après authentification : « Appareil ajouté ». **L'écran peut se figer pendant l'invite** (à noter si c'est gênant) | À faire |
+| TRU4-4 | Refuser ou annuler l'invite d'authentification | « Authentification refusée : l'appareil n'a pas été ajouté » ; la liste reste inchangée | À faire |
+| TRU4-5 | Relancer un contrôle avec le même appareil | Il est « Confiance », sans alerte et sans envoi à la centrale. **Hypothèse H1** : l'identifiant iOS peut avoir changé, auquel cas il reste inconnu (noter ce qui arrive) | À faire |
+| TRU4-6 | Réenrôler le même appareil | « Cet appareil est déjà dans votre liste », **sans** invite d'authentification | À faire |
+| TRU4-7 | Noms invalides : vide, avec accent (« Téléphone »), plus de 15 caractères | Message d'erreur, rien d'ajouté, pas d'invite | À faire |
+| TRU4-8 | « Mes appareils de confiance » | L'appareil ajouté et l'historique (« Ajout : Sac bleu (biométrie ou code, date) ») s'affichent | À faire |
+| TRU4-9 | Glisser sur l'appareil, « Retirer », s'authentifier | L'appareil disparaît, l'historique montre « Retrait » ; au contrôle suivant il est de nouveau inconnu | À faire |
+| TRU4-10 | Fermer l'app puis la relancer | La liste est conservée (elle est chiffrée sur l'iPhone) ; l'appairage avec la centrale, lui, est à refaire | À faire |
+| TRU4-11 | Lire la console Xcode pendant le parcours | Aucun nom, identifiant, hachage ni code | À faire |
+
+**Limites connues.** Le mode d'authentification écrit dans l'historique est la méthode **disponible** (biométrie si l'iPhone en fait, sinon code), pas celle réellement utilisée (iOS ne la donne pas). Après un enrôlement, l'écran du contrôle en cours n'est pas réévalué : l'appareil passe en « Confiance » au contrôle suivant. Le plafond de 100 appareils n'est pas testable à la main (couvert par les tests automatiques).
