@@ -1158,3 +1158,27 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 17:52
 - **Auteur** : Clara
 - **Prompt** : oui, commence par la fiche et le journal
+---
+- **Date et heure** : 2026-12-13 17:54
+- **Auteur** : Clara
+- **Prompt** : tu peux pousser et dis-moi exactement quels tests je dois réaliser et sur quelle branche
+---
+- **Date et heure** : 2026-12-13 18:03
+- **Auteur** : Clara
+- **Prompt** : Tous les tests passent, par contre je n'ai pas le bouton « Centrale Mac : non connectée »
+---
+- **Date et heure** : 2026-12-13 18:06
+- **Auteur** : Clara
+- **Prompt** : Je suis sur la bonne branche, mais je n'arrive pas à la récupérer sur Xcode
+---
+- **Date et heure** : 2026-12-13 18:16
+- **Auteur** : Clara
+- **Prompt** : ok c'est good ! bon par contre impossible de lier les deux, ça me met un message d'erreur comme quoi la centrale est injoignable, je suis pourtant bien sur le même réseau Wi-Fi sur les deux (qui n'est pas un partage de connexion, c'est mon Wi-Fi personnel)
+---
+- **Date et heure** : 2026-12-13 18:18
+- **Auteur** : Clara
+- **Prompt** : ok c'est good ! bon par contre impossible de lier les deux, ça me met un message d'erreur comme quoi la centrale est injoignable, je suis pourtant bien sur le même réseau Wi-Fi sur les deux (qui n'est pas un partage de connexion, c'est mon Wi-Fi personnel)
+---
+- **Date et heure** : 2026-12-13 18:30
+- **Auteur** : Clara
+- **Prompt** : ok c'est bon, pour les tests, LIA-9 ok, tous les tests de B sont ok, je ne peux pas tester un contrôle sans inconnu, il y a du monde autour de moi, LIA-11, ça fonctionne et se reconnecte correctement, voilà la console Xcode : [console Xcode collée, omise du journal (contient une adresse réseau)], je testerai le QR de plus de 10 min demain tout comme les tests sur le Wi-Fi de l'école, [sortie de « cd Contrat && swift test » collée, omise du journal]
