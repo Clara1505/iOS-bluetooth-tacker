@@ -23,6 +23,10 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXBuildFile section */
+		A1B2C3D4E5F6071829304A03 /* AntiTraceurPartage in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A02 /* AntiTraceurPartage */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		B159A1B130B7474F000E79EA /* IOSBluetoothTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IOSBluetoothTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B159A1C230B74755000E79EA /* IOSBluetoothTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IOSBluetoothTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -52,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D4E5F6071829304A03 /* AntiTraceurPartage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -112,6 +117,7 @@
 			);
 			name = IOSBluetoothTracker;
 			packageProductDependencies = (
+				A1B2C3D4E5F6071829304A02 /* AntiTraceurPartage */,
 			);
 			productName = IOSBluetoothTracker;
 			productReference = B159A1B130B7474F000E79EA /* IOSBluetoothTracker.app */;
@@ -195,6 +201,9 @@
 			);
 			mainGroup = B159A1A830B7474E000E79EA;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A1B2C3D4E5F6071829304A01 /* XCLocalSwiftPackageReference "../Partage" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B159A1B230B7474F000E79EA /* Products */;
 			projectDirPath = "";
@@ -601,6 +610,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A1B2C3D4E5F6071829304A01 /* XCLocalSwiftPackageReference "../Partage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Partage;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A1B2C3D4E5F6071829304A02 /* AntiTraceurPartage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AntiTraceurPartage;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B159A1A930B7474E000E79EA /* Project object */;
 }
