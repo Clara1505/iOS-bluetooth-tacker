@@ -1054,3 +1054,107 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-12 16:39
 - **Auteur** : Clara
 - **Prompt** : oui, prépare les entrées de journal
+---
+- **Date et heure** : 2026-12-12 16:39
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 16:41
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-12 16:42
+- **Auteur** : Clara
+- **Prompt** : oui, prépare la fiche de tests
+---
+- **Date et heure** : 2026-12-12 16:43
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 16:44
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR@
+---
+- **Date et heure** : 2026-12-12 16:52
+- **Auteur** : Clara
+- **Prompt** : Tous est merge on peut continuer avec la suite
+---
+- **Date et heure** : 2026-12-12 17:07
+- **Auteur** : Clara
+- **Prompt** : oui, commence l'étape 1 dans un worktree
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, lis PROTOCOLE.md et montre-moi le plan
+---
+- **Date et heure** : 2026-12-12 17:14
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR A
+---
+- **Date et heure** : 2026-12-13 01:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 01:55
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 01:57
+- **Auteur** : Clara
+- **Prompt** : j'ouvre Xcode sur quelle branche ? est ce que je dois compiler sur l'iphone ? ou juste juste xcode ?
+---
+- **Date et heure** : 2026-12-13 02:11
+- **Auteur** : Clara
+- **Prompt** : Le Cmd+B fonctionne très bien, par contre j'ai sur l'iPhone quelques warnings : [liste de 5 avertissements Xcode de LiaisonCentraleTests collée, omise du journal], par contre je ne sais pas à quel moment je connecte l'iPhone à la centrale
+---
+- **Date et heure** : 2026-12-13 02:15
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 02:16
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 02:17
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR B
+---
+- **Date et heure** : 2026-12-13 02:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 02:29
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 17:28
+- **Auteur** : Clara
+- **Prompt** : Avant de commencer la PR C, il y a un commentaire sur la PR 123, règle le problème afin qu'on puisse avancer
+---
+- **Date et heure** : 2026-12-13 17:34
+- **Auteur** : Clara
+- **Prompt** : oui fais ça
+---
+- **Date et heure** : 2026-12-13 17:38
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR C dans un worktree
+---
+- **Date et heure** : 2026-12-13 17:50
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 17:51
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 17:52
+- **Auteur** : Clara
+- **Prompt** : oui, commence par la fiche et le journal

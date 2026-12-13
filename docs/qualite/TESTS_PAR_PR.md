@@ -245,7 +245,7 @@ Aucun résultat de ce paragraphe n'a encore été constaté sur l'iPhone 7 : la 
 | MAC8-9 | #116 | `swift test` dans `CentraleMac/` | 129 tests passent, 1 problème connu (RT4-F3) | OK (lancé par Claude, sur les deux commits). À refaire par Clara |
 | MAC8-10 | #115 (transport iPhone, fusionnée) | Compiler l'app et lancer `LiaisonCentraleTests` (22 tests) sur l'iPhone 7 | 22 tests passent (ils passent sur un harnais macOS ; Swift Testing sur iOS 15 : hypothèse déjà validée par les autres tests) | À faire |
 | MAC8-11 | #115 | **Sur place, Wi-Fi de l'école** : Mac et iPhone sur le même Wi-Fi ; vérifier que le Mac et l'iPhone se voient (isolation des clients possible), l'adresse affichée sous le QR, et la fenêtre « réseau local » de l'iPhone 7 | Inconnu : à tester avant le 15/12. Si l'isolation des clients est active, la connexion échoue : vidéo de secours | À faire |
-| MAC8-12 | #115 | Scan du QR par la caméra (fenêtre de permission, lecture) | **Non testable aujourd'hui** : `LecteurQRCodeVue` n'est branché sur aucun écran | Non testable |
+| MAC8-12 | #115 | Scan du QR par la caméra (fenêtre de permission, lecture) | **Non testable le 12/12** : `LecteurQRCodeVue` n'était branché sur aucun écran. Branché par #126 : voir LIA-4 (§14) | Voir §14 |
 | IOS7-1 | #118 (position) | Compiler et lancer `PositionBalayageTests` (13 tests) sur l'iPhone 7 | 13 tests passent | À faire |
 | IOS7-2 | #118 | Premier contrôle de sécurité après installation : fenêtres de permission Bluetooth et position, autoriser les deux | Le contrôle aboutit ; « Position relevée pour ce contrôle » s'affiche, sans coordonnées. Les deux fenêtres ne se gênent pas (à vérifier) | À faire |
 | IOS7-3 | #118 | Refuser la position (Réglages > l'app > Position > Jamais), relancer un contrôle | Le contrôle aboutit quand même, sans le message de position | À faire |
@@ -258,3 +258,31 @@ Aucun résultat de ce paragraphe n'a encore été constaté sur l'iPhone 7 : la 
 | MAC8-5 | | (inchangé) `swift run CentraleMacApp`, puis fermeture : aucun fichier d'historique ni de clé ne reste | | À faire |
 
 **Limites connues** : les tests de ce paragraphe lancés par Claude l'ont été sur un harnais macOS ou par compilation pour iOS, jamais sur l'iPhone 7. Les tests de mutation montrent que les tests détectent la plupart des casses volontaires, pas toutes (la suppression de l'annulation de la lecture de position n'est détectée par aucun test). Le stockage chiffré de la position et son envoi à la centrale ne sont pas codés (IOS-7, étapes 2 et 3).
+
+## 14. Liaison iPhone ↔ centrale : session (#125, fusionnée) et écrans (#126), 13/12/2026
+
+**Point au 13/12.** #122 (iPhone sur la bibliothèque partagée), #123 (clé d'identité), #124 et #125 (session iPhone → centrale) sont fusionnées dans `dev`. #126 (écrans de liaison et envoi des alertes) est ouverte. La chaîne complète (appairage, canal, alerte enregistrée) **n'a jamais été essayée sur un vrai iPhone** : tout ce qui est indiqué « lancé par Claude » l'a été sur un harnais macOS, en TCP sur le bouclage du Mac, ou par compilation pour iOS. Les paragraphes « Limites connues » des §12 et §13 qui disent que l'iPhone n'envoie rien sont dépassés par ces PR. Date limite d'Aida : si la chaîne n'a pas marché sur l'iPhone 7 le 14/12 en fin de journée, la démonstration utilise le client simulé sur le Mac et la vidéo de secours.
+
+Aucun résultat de la colonne « Attendu (hypothèse) » n'est constaté tant que Clara n'a pas rempli « Résultat ». Ne consigner ici ni adresse réseau, ni identifiant d'appareil, ni code d'appairage réel : écrire « adresse sous le QR : conforme / non conforme », par exemple.
+
+**Préparation (une fois).** Brancher l'iPhone 7 (iOS 15.8.7) et l'installer depuis Xcode 16.2 (⌘R) sur `dev` après la fusion de #126, ou sur la branche `feat/MAC-8-ecrans-liaison-centrale` avant. L'iPhone et le Mac sont sur le **même Wi-Fi**. Sur le Mac : `cd CentraleMac && swift run CentraleMacApp` (**sans** `--demo`), cliquer « Démarrer », puis afficher le QR code d'appairage. Le QR expire au bout de 10 minutes.
+
+| ID | PR | À faire | Attendu (hypothèse) | Résultat |
+|---|---|---|---|---|
+| LIA-1 | #123, #125, #126 | ⌘U sur l'iPhone 7 : `IdentiteIPhoneTests` (8 sur l'iPhone, dont `secureEnclaveDeBout`), `SessionCentraleTests` (16), `LiaisonCentraleVueModeleTests` (37), `LiaisonCentraleTests` (22) | Tous passent (ils passent sur un harnais macOS). Le test `secureEnclaveDeBout` s'exécute (il n'est pas ignoré) | À faire |
+| LIA-2 | #123 | Lire le résultat de `secureEnclaveDeBout` | La Secure Enclave crée une clé **sans biométrie** sur iOS 15.8.7 et la signature se vérifie. **Hypothèse non testée** ; s'il échoue, noter le message exact | À faire |
+| LIA-3 | #126 | Mac : sous le QR, lire l'adresse affichée (sans la recopier ici) | Adresse du Wi-Fi (pas celle de bouclage, pas d'avertissement orange). Voir MAC8-4 et MAC8-11 | À faire |
+| LIA-4 | #126 | iPhone : « Centrale Mac : non connectée » > « Scanner le QR code de la centrale » ; accepter la caméra | Aperçu de la caméra, le QR est lu sans appui supplémentaire. **Hypothèse non testée** sur l'iPhone 7 | À faire |
+| LIA-5 | #126 | Accepter la fenêtre « Réseau local » d'iOS ; comparer le code court des deux écrans | La fenêtre apparaît au premier appairage (hypothèse : non vérifiée avec `NWConnection`) ; les deux codes sont identiques | À faire |
+| LIA-6 | #126 | **Confirmer sur le Mac d'abord**, puis toucher « J'ai confirmé sur le Mac » | « Connectée » sur l'iPhone ; le Mac affiche le canal ouvert | À faire |
+| LIA-7 | #126 | Lancer un « Contrôle de sécurité » avec au moins un appareil inconnu à proximité | « Envoi des alertes à la centrale… » puis « N alerte(s) envoyée(s) » ; les alertes apparaissent sur le Mac (niveaux info / alerte), au plus 20 | À faire |
+| LIA-8 | #126 | Contrôle sans appareil inconnu, puis avec seulement des appareils de la liste de confiance | Aucune alerte envoyée, pas de message d'erreur | À faire |
+| LIA-9 | #126 | Nouvel appairage : toucher « J'ai confirmé » **avant** de confirmer sur le Mac | Message d'erreur en français (centrale qui coupe), bouton « Recommencer » ; aucune alerte envoyée | À faire |
+| LIA-10 | #126 | Scanner un QR vieux de plus de 10 minutes | Refus, message qui parle de QR expiré ou de connexion coupée ; rien envoyé | À faire |
+| LIA-11 | #126 | Pendant un envoi, couper le Wi-Fi du Mac, ou arrêter la centrale | « Connexion perdue » et bouton « Se reconnecter » ; une fois la centrale relancée et réappairée, l'envoi reprend. Le résultat du contrôle reste affiché | À faire |
+| LIA-12 | #126 | Lire la console Xcode pendant tout le parcours (I2, I5) | Aucune adresse, clé, code, identifiant ni position | À faire |
+| LIA-13 | #123, #126 | Fermer l'app (glisser vers le haut) puis la relancer | « Non connectée » : rien n'est gardé, l'appairage est à refaire (décision d'Aida) ; refaire un appairage fonctionne | À faire |
+| LIA-14 | #126 | Mac : `cd Contrat && swift test` | 3 tests passent (vue-modèle et session de l'iPhone contre la vraie centrale, en TCP sur le bouclage) | OK (lancé par Claude, 13/12). À refaire par Clara |
+| LIA-15 | #126 | **Sur place, Wi-Fi de l'école** : refaire LIA-3 à LIA-7 | Inconnu : isolation des clients possible. Si la connexion échoue : vidéo de secours (voir MAC8-11) | À faire |
+
+**Limites connues.** Les écrans n'ont été ni affichés ni vus : la mise en page est non vérifiée. Le plafond de 20 alertes par contrôle est une proposition de Claude, pas une décision de l'équipe. Un contrôle sans appareil inconnu n'envoie rien. L'envoi de la position à la centrale est hors périmètre (décidé). RT4-F3 reste ouvert. Deux mutations sur 13 ne sont pas détectées (gardes redondantes, voir #126).
