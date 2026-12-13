@@ -16,6 +16,7 @@ final class ListeConfianceVueModele: ObservableObject {
     private let stockage: StockageListeDeConfiance
     private let modificateur: ModificateurListeDeConfiance
     private let mode: () -> ModeAuthentification
+    private let codeDefini: () -> Bool
     private let maintenant: () -> Date
 
     /// - Parameters:
@@ -27,11 +28,13 @@ final class ListeConfianceVueModele: ObservableObject {
         stockage: StockageListeDeConfiance,
         modificateur: ModificateurListeDeConfiance,
         mode: @escaping () -> ModeAuthentification,
+        codeDefini: @escaping () -> Bool = { true },
         maintenant: @escaping () -> Date = { Date() }
     ) {
         self.stockage = stockage
         self.modificateur = modificateur
         self.mode = mode
+        self.codeDefini = codeDefini
         self.maintenant = maintenant
     }
 
@@ -48,6 +51,10 @@ final class ListeConfianceVueModele: ObservableObject {
 
     /// Retire un appareil de la liste après authentification, puis relit la liste.
     func supprimer(_ appareil: AppareilDeConfiance) {
+        guard codeDefini() else {
+            messageErreur = Self.messageCodeAbsent
+            return
+        }
         let resultat = modificateur.supprimerAppareil(
             nomAppareil: appareil.nom,
             idHache: appareil.idHache,
@@ -57,6 +64,11 @@ final class ListeConfianceVueModele: ObservableObject {
         messageErreur = resultat.messageUtilisateur
         charger()
     }
+}
+
+extension ListeConfianceVueModele {
+    /// Message quand l'iPhone n'a pas de code de verrouillage.
+    static let messageCodeAbsent = "Votre iPhone n'a pas de code de verrouillage : activez-en un dans Réglages (Touch ID et code) pour modifier la liste."
 }
 
 extension ResultatModificationListe {

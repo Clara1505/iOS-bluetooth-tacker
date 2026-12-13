@@ -46,9 +46,9 @@ private func unAppareilProche() -> AppareilDetecte {
 /// L'authentification (biométrie ou code, Secure Enclave) n'est pas testée ici : elle est simulée par le stockage de test.
 @MainActor
 struct ServicesListeDeConfianceTests {
-    private func fabriquer(mode: ModeAuthentification = .biometrie) -> (ServicesListeDeConfiance, StockageMemoire) {
+    private func fabriquer(mode: ModeAuthentification = .biometrie, codeDefini: Bool = true) -> (ServicesListeDeConfiance, StockageMemoire) {
         let stockage = StockageMemoire()
-        return (ServicesListeDeConfiance(stockage: stockage, hacheur: HacheurSHA(), mode: { mode }), stockage)
+        return (ServicesListeDeConfiance(stockage: stockage, hacheur: HacheurSHA(), mode: { mode }, codeDefini: { codeDefini }), stockage)
     }
 
     private func enroler(_ appareil: AppareilDetecte, nom: String = "Sac bleu", _ services: ServicesListeDeConfiance) -> EnrolementVueModele {
@@ -97,6 +97,28 @@ struct ServicesListeDeConfianceTests {
         #expect(enrolement.etat == .authentificationRefusee)
         #expect(stockage.contenu.appareils.isEmpty)
         #expect(await controle([appareil], services).niveauGlobal == .alerte)
+    }
+
+    /// Sans code de verrouillage : message clair, rien n'est écrit, aucune demande d'authentification.
+    @Test func sansCodeDeVerrouillageOnLeDitEtRienNEstEcrit() async {
+        let (services, stockage) = fabriquer(codeDefini: false)
+        let appareil = unAppareilProche()
+        let enrolement = enroler(appareil, services)
+        #expect(enrolement.etat == .codeAbsent)
+        #expect(stockage.contenu.appareils.isEmpty)
+        #expect(stockage.contenu.historique.isEmpty)
+        #expect(await controle([appareil], services).niveauGlobal == .alerte)
+    }
+
+    @Test func sansCodeDeVerrouillageLeRetraitEstRefuseAvecUnMessage() throws {
+        let (avec, stockage) = fabriquer()
+        _ = enroler(unAppareilProche(), avec)
+        let sans = ServicesListeDeConfiance(stockage: stockage, hacheur: HacheurSHA(), mode: { .code }, codeDefini: { false })
+        let liste = sans.vueModeleListe()
+        liste.charger()
+        liste.supprimer(try #require(liste.contenu.appareils.first))
+        #expect(liste.contenu.appareils.count == 1)
+        #expect(liste.messageErreur == ListeConfianceVueModele.messageCodeAbsent)
     }
 
     @Test func unDoublonEstRefuse() {

@@ -18,6 +18,17 @@ enum DetecteurModeAuthentification {
         let possible = LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &erreur)
         return possible ? .biometrie : .code
     }
+
+    /// Dit si l'iPhone a un code de verrouillage. Sans code, la clé de la liste (`.userPresence`) ne peut pas être créée :
+    /// on le dit à l'utilisateur au lieu d'un message d'erreur générique. Toute autre raison d'échec de la vérification
+    /// (biométrie absente, trop d'essais…) ne change rien : l'authentification par code reste possible.
+    /// - Returns: `false` seulement si iOS répond « aucun code défini ».
+    static func codeDefini() -> Bool {
+        var erreur: NSError?
+        let possible = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &erreur)
+        if possible { return true }
+        return LAError.Code(rawValue: erreur?.code ?? 0) != .passcodeNotSet
+    }
 }
 
 /// Les services de la liste de confiance, assemblés une fois par `CompositionApp` et partagés par l'écran des contrôles
@@ -29,15 +40,19 @@ struct ServicesListeDeConfiance {
     let hacheur: HacheurIdentifiant
     /// Mode d'authentification enregistré dans l'historique (remplaçable dans les tests).
     let mode: () -> ModeAuthentification
+    /// Vrai si l'iPhone a un code de verrouillage (remplaçable dans les tests).
+    let codeDefini: () -> Bool
 
     init(
         stockage: StockageListeDeConfiance,
         hacheur: HacheurIdentifiant,
-        mode: @escaping () -> ModeAuthentification = DetecteurModeAuthentification.courant
+        mode: @escaping () -> ModeAuthentification = DetecteurModeAuthentification.courant,
+        codeDefini: @escaping () -> Bool = DetecteurModeAuthentification.codeDefini
     ) {
         self.stockage = stockage
         self.hacheur = hacheur
         self.mode = mode
+        self.codeDefini = codeDefini
     }
 
     /// Vérificateur utilisé à chaque contrôle pour décider si un appareil est de confiance.
@@ -51,7 +66,8 @@ struct ServicesListeDeConfiance {
         EnrolementVueModele(
             modificateur: ModificateurListeDeConfiance(stockage: stockage),
             hacheur: hacheur,
-            mode: mode
+            mode: mode,
+            codeDefini: codeDefini
         )
     }
 
@@ -61,7 +77,8 @@ struct ServicesListeDeConfiance {
         ListeConfianceVueModele(
             stockage: stockage,
             modificateur: ModificateurListeDeConfiance(stockage: stockage),
-            mode: mode
+            mode: mode,
+            codeDefini: codeDefini
         )
     }
 }
