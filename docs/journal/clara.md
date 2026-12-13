@@ -1234,3 +1234,7 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 19:25
 - **Auteur** : Clara
 - **Prompt** : oui, pousse et mets à jour les descriptions, ça fonctionne maintenant qu'il y a Touch ID, l'appareil enregistré est nommé comme de confiance, si je ne mets pas de nom je ne peux pas ajouter, pas de bouton pour un appareil déjà ajouté, la liste contient bien mes appareils, le retrait de l'appareil fonctionne aussi, tout comme l'ajout dans l'historique. Autre chose à faire en attendant Aida ?
+---
+- **Date et heure** : 2026-12-13 19:40
+- **Auteur** : Clara
+- **Prompt** : oui, j'ai fait les tests, voici les résultats : TRU4 ok, 7 les accents sont refusés, 9 ok, 10 ok, 11 [console Xcode collée, omise]
