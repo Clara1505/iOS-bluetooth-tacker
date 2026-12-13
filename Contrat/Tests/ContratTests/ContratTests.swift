@@ -12,16 +12,10 @@ import Testing
 private struct SigFictif: SignataireIdentite {
     let cle: P256.Signing.PrivateKey
     var clePublique: P256.Signing.PublicKey { cle.publicKey }
-    var representationOpaque: Data { cle.rawRepresentation }
     func signer(_ d: Data) throws -> P256.Signing.ECDSASignature { try cle.signature(for: d) }
 }
 private struct FabFictive: FabriqueIdentite {
     func creer() throws -> any SignataireIdentite { SigFictif(cle: P256.Signing.PrivateKey()) }
-    func reconstruire(depuis j: Data) throws -> any SignataireIdentite { SigFictif(cle: try P256.Signing.PrivateKey(rawRepresentation: j)) }
-}
-private final class MagFictif: MagasinIdentiteIPhone {
-    var j: Data?
-    func lire() throws -> Data? { j }; func ecrire(_ n: Data) throws { j = n }; func supprimer() throws { j = nil }
 }
 
 @MainActor
@@ -44,7 +38,7 @@ struct ContratTests {
         guard case .qrCodeAffiche(let charge, _) = vm.etatAppairage else { Issue.record("pas de QR"); return }
 
         let session = SessionCentrale(charge: charge,
-            identite: ServiceIdentiteIPhone(magasin: MagFictif(), fabrique: FabFictive()))
+            identite: ServiceIdentiteIPhone(fabrique: FabFictive()))
         let code = try await session.appairer()
         guard case .attenteConfirmationEmpreinte(let codeMac, _) = vm.etatAppairage else { Issue.record("pas d'attente"); return }
         #expect(code == codeMac)

@@ -131,22 +131,11 @@ private final class ClientVersMacEnMemoire: ClientCentrale {
 private struct SignataireDeTest: SignataireIdentite {
     let cle: P256.Signing.PrivateKey
     var clePublique: P256.Signing.PublicKey { cle.publicKey }
-    var representationOpaque: Data { cle.rawRepresentation }
     func signer(_ donnees: Data) throws -> P256.Signing.ECDSASignature { try cle.signature(for: donnees) }
 }
 
 private struct FabriqueDeTest: FabriqueIdentite {
     func creer() throws -> any SignataireIdentite { SignataireDeTest(cle: P256.Signing.PrivateKey()) }
-    func reconstruire(depuis jeton: Data) throws -> any SignataireIdentite {
-        SignataireDeTest(cle: try P256.Signing.PrivateKey(rawRepresentation: jeton))
-    }
-}
-
-private final class MagasinDeTest: MagasinIdentiteIPhone {
-    var jeton: Data?
-    func lire() throws -> Data? { jeton }
-    func ecrire(_ nouveau: Data) throws { jeton = nouveau }
-    func supprimer() throws { jeton = nil }
 }
 
 // MARK: - Tests
@@ -159,7 +148,7 @@ struct SessionCentraleTests {
     fileprivate struct Banc {
         let mac: MacEnMemoire
         let session: SessionCentrale
-        let magasin: MagasinDeTest
+        let identite: ServiceIdentiteIPhone
         var derniersClients: () -> [ClientVersMacEnMemoire]
     }
 
@@ -167,12 +156,12 @@ struct SessionCentraleTests {
     fileprivate func fabriquer(chargeModifiee: ((ChargeUtileQRAppairage) -> ChargeUtileQRAppairage)? = nil,
                            erreurOuverture: ErreurClientCentrale? = nil) throws -> (Banc, ClientsSuivis) {
         let mac = try MacEnMemoire()
-        let magasin = MagasinDeTest()
+        let identite = ServiceIdentiteIPhone(fabrique: FabriqueDeTest())
         let suivis = ClientsSuivis()
         let charge = chargeModifiee?(mac.charge) ?? mac.charge
         let session = SessionCentrale(
             charge: charge,
-            identite: ServiceIdentiteIPhone(magasin: magasin, fabrique: FabriqueDeTest()),
+            identite: identite,
             fabriqueClient: {
                 let client = mac.nouvelleConnexion()
                 client.erreurOuverture = erreurOuverture
@@ -180,7 +169,7 @@ struct SessionCentraleTests {
                 return client
             }
         )
-        return (Banc(mac: mac, session: session, magasin: magasin, derniersClients: { suivis.clients }), suivis)
+        return (Banc(mac: mac, session: session, identite: identite, derniersClients: { suivis.clients }), suivis)
     }
 
     fileprivate final class ClientsSuivis { var clients: [ClientVersMacEnMemoire] = [] }
@@ -331,19 +320,19 @@ struct SessionCentraleTests {
     @Test func chaqueAppairageUtiliseUneNouvelleCle() async throws {
         let (banc, _) = try fabriquer()
         _ = try await banc.session.appairer()
-        let jetonUn = banc.magasin.jeton
+        let cleUne = banc.identite.identiteCourante()?.clePublique.rawRepresentation
         // Un second appairage sur un autre QR.
         let (banc2, _) = try fabriquer()
         _ = try await banc2.session.appairer()
-        #expect(jetonUn != nil)
-        #expect(jetonUn != banc2.magasin.jeton)
+        #expect(cleUne != nil)
+        #expect(cleUne != banc2.identite.identiteCourante()?.clePublique.rawRepresentation)
     }
 
-    @Test func terminerOublieToutEtSupprimeLeJeton() async throws {
+    @Test func terminerOublieToutEtOublieLaCle() async throws {
         let (banc, _) = try fabriquer()
         try await etablir(banc)
         banc.session.terminer()
-        #expect(banc.magasin.jeton == nil)
+        #expect(banc.identite.identiteCourante() == nil)
         #expect(!banc.session.estConnectee)
         #expect(!banc.session.canalOuvert)
         await #expect(throws: ErreurSessionCentrale.etapeHorsSequence) { try await banc.session.ouvrirCanal() }

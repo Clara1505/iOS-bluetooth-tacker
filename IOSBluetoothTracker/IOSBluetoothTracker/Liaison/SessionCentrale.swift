@@ -36,7 +36,7 @@ enum ErreurSessionCentrale: Error, Equatable {
 /// 4. `envoyerAlerte(_:)` : `0x05` (événement signé, chiffré AES-GCM, compteur strictement croissant).
 ///
 /// Rien n'est écrit sur le disque par cette classe : les clés de session et la clé publique du Mac restent en mémoire.
-/// Seul le jeton de la clé d'identité est gardé (`ServiceIdentiteIPhone`).
+/// La clé d'identité (Secure Enclave) n'est elle aussi gardée qu'en mémoire (`ServiceIdentiteIPhone`) : rien de persistant.
 @MainActor
 final class SessionCentrale {
     /// Délai maximal d'attente d'une réponse de la centrale (elle répond tout de suite), en secondes.
@@ -219,7 +219,7 @@ final class SessionCentrale {
         fermerConnexion()
         signataire = nil
         cleIdentiteMac = nil
-        try? identite.supprimer()
+        identite.supprimer()
     }
 
     // MARK: - Privé
