@@ -1,0 +1,1 @@
+../../../IOSBluetoothTracker/IOSBluetoothTracker/Modeles/AppareilDetecte.swift

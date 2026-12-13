@@ -8,34 +8,48 @@ import SwiftUI
 /// Écran principal : bouton « Contrôle de sécurité » et résultat du dernier contrôle.
 struct BalayageVue: View {
     @StateObject private var vueModele: BalayageVueModele
+    /// Liaison avec la centrale Mac, ou `nil` (aperçus, tests) : l'écran de liaison n'est alors pas proposé.
+    private let liaison: LiaisonCentraleVueModele?
+    @State private var liaisonAffichee = false
 
     /// - Parameters:
     ///   - service: service de balayage à utiliser.
     ///   - verificateur: vérificateur de la liste de confiance, ou `nil` si elle n'est pas disponible
     ///     (tout appareil est alors traité comme inconnu).
     ///   - servicePosition: service de position (IOS-7), ou `nil` pour un contrôle sans position.
+    ///   - liaison: liaison avec la centrale Mac, ou `nil` pour un contrôle sans envoi d'alertes.
     init(
         service: any ServiceBalayage,
         verificateur: VerificateurConfiance? = nil,
-        servicePosition: (any ServicePosition)? = nil
+        servicePosition: (any ServicePosition)? = nil,
+        liaison: LiaisonCentraleVueModele? = nil
     ) {
         _vueModele = StateObject(wrappedValue: BalayageVueModele(
             service: service,
             verificateur: verificateur,
-            servicePosition: servicePosition
+            servicePosition: servicePosition,
+            liaison: liaison
         ))
+        self.liaison = liaison
     }
 
     var body: some View {
         VStack(spacing: 16) {
+            if let liaison {
+                BoutonLiaisonVue(liaison: liaison, affichee: $liaisonAffichee)
+            }
+
             Button("Contrôle de sécurité") {
                 Task { await vueModele.lancerControle() }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(vueModele.enCours)
+            .disabled(vueModele.enCours || vueModele.envoiEnCours)
 
             if vueModele.enCours {
                 ProgressView("Balayage en cours…")
+            }
+            if vueModele.envoiEnCours {
+                ProgressView("Envoi des alertes à la centrale…")
             }
 
             switch vueModele.resultat {
@@ -69,6 +83,11 @@ struct BalayageVue: View {
             }
         }
         .padding()
+        .sheet(isPresented: $liaisonAffichee) {
+            if let liaison {
+                LiaisonCentraleVue(vueModele: liaison, fermer: { liaisonAffichee = false })
+            }
+        }
     }
 }
 
