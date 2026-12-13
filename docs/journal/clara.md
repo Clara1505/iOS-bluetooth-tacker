@@ -1238,3 +1238,11 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 19:40
 - **Auteur** : Clara
 - **Prompt** : oui, j'ai fait les tests, voici les résultats : TRU4 ok, 7 les accents sont refusés, 9 ok, 10 ok, 11 [console Xcode collée, omise]
+---
+- **Date et heure** : 2026-12-13 23:01
+- **Auteur** : Clara
+- **Prompt** : Il n'y a rien d'autre qu'il est possible de faire ? Qui ne dépend pas de la PR ouverte mais qui pourrait améliorer ?
+---
+- **Date et heure** : 2026-12-13 23:03
+- **Auteur** : Clara
+- **Prompt** : fais 1, 2, 3 et 4, et ferme toutes les issues dont le travail est fait
