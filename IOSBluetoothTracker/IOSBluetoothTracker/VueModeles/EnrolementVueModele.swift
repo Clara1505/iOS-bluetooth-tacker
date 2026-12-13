@@ -17,6 +17,8 @@ final class EnrolementVueModele: ObservableObject {
         /// La liste a atteint le nombre maximal d'appareils.
         case listePleine
         case erreur
+        /// L'iPhone n'a pas de code de verrouillage : la clé de la liste ne peut pas être créée.
+        case codeAbsent
     }
 
     /// Nom saisi par l'utilisateur, validé seulement à l'ajout.
@@ -26,6 +28,7 @@ final class EnrolementVueModele: ObservableObject {
     private let modificateur: ModificateurListeDeConfiance
     private let hacheur: HacheurIdentifiant
     private let mode: () -> ModeAuthentification
+    private let codeDefini: () -> Bool
     private let maintenant: () -> Date
 
     /// - Parameters:
@@ -37,17 +40,24 @@ final class EnrolementVueModele: ObservableObject {
         modificateur: ModificateurListeDeConfiance,
         hacheur: HacheurIdentifiant,
         mode: @escaping () -> ModeAuthentification,
+        codeDefini: @escaping () -> Bool = { true },
         maintenant: @escaping () -> Date = { Date() }
     ) {
         self.modificateur = modificateur
         self.hacheur = hacheur
         self.mode = mode
+        self.codeDefini = codeDefini
         self.maintenant = maintenant
     }
 
     /// Ajoute l'appareil à la liste de confiance sous le nom saisi.
     /// L'authentification (biométrie ou code du téléphone) est demandée par la Secure Enclave au moment de la signature.
     func enroler(_ appareil: AppareilDetecte) {
+        // Sans code de verrouillage la clé de la liste ne peut pas exister : message clair, rien n'est écrit.
+        guard codeDefini() else {
+            etat = .codeAbsent
+            return
+        }
         let idHache = hacheur.hacher(appareil.identifiantSysteme)
         do {
             let resultat = try modificateur.ajouterAppareil(

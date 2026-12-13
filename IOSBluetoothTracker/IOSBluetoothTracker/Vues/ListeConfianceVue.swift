@@ -3,10 +3,15 @@ import SwiftUI
 /// Écran de la liste de confiance : appareils de l'utilisateur et historique des modifications.
 struct ListeConfianceVue: View {
     @StateObject private var vueModele: ListeConfianceVueModele
+    /// Ferme la feuille quand l'écran est présenté en feuille, ou `nil`.
+    private let fermer: (() -> Void)?
 
-    /// - Parameter vueModele: vue-modèle de la liste.
-    init(vueModele: ListeConfianceVueModele) {
+    /// - Parameters:
+    ///   - vueModele: vue-modèle de la liste.
+    ///   - fermer: ferme la feuille qui contient l'écran, ou `nil` s'il n'est pas dans une feuille.
+    init(vueModele: ListeConfianceVueModele, fermer: (() -> Void)? = nil) {
         _vueModele = StateObject(wrappedValue: vueModele)
+        self.fermer = fermer
     }
 
     var body: some View {
@@ -62,6 +67,13 @@ struct ListeConfianceVue: View {
                 }
             }
             .navigationTitle("Appareils de confiance")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if let fermer {
+                        Button("Fermer", action: fermer)
+                    }
+                }
+            }
             .onAppear { vueModele.charger() }
         }
         .navigationViewStyle(.stack)

@@ -10,7 +10,10 @@ struct BalayageVue: View {
     @StateObject private var vueModele: BalayageVueModele
     /// Liaison avec la centrale Mac, ou `nil` (aperçus, tests) : l'écran de liaison n'est alors pas proposé.
     private let liaison: LiaisonCentraleVueModele?
-    @State private var liaisonAffichee = false
+    /// Services de la liste de confiance, ou `nil` (liste inutilisable, aperçus) : ni enrôlement ni liste.
+    private let listeDeConfiance: ServicesListeDeConfiance?
+    /// Feuille affichée (une seule à la fois : plusieurs `.sheet` sur la même vue sont peu fiables sur iOS 15).
+    @State private var feuille: FeuilleAffichee?
 
     /// - Parameters:
     ///   - service: service de balayage à utiliser.
@@ -18,11 +21,13 @@ struct BalayageVue: View {
     ///     (tout appareil est alors traité comme inconnu).
     ///   - servicePosition: service de position (IOS-7), ou `nil` pour un contrôle sans position.
     ///   - liaison: liaison avec la centrale Mac, ou `nil` pour un contrôle sans envoi d'alertes.
+    ///   - listeDeConfiance: services pour enrôler un appareil et consulter la liste, ou `nil` pour ne pas les proposer.
     init(
         service: any ServiceBalayage,
         verificateur: VerificateurConfiance? = nil,
         servicePosition: (any ServicePosition)? = nil,
-        liaison: LiaisonCentraleVueModele? = nil
+        liaison: LiaisonCentraleVueModele? = nil,
+        listeDeConfiance: ServicesListeDeConfiance? = nil
     ) {
         _vueModele = StateObject(wrappedValue: BalayageVueModele(
             service: service,
@@ -31,12 +36,13 @@ struct BalayageVue: View {
             liaison: liaison
         ))
         self.liaison = liaison
+        self.listeDeConfiance = listeDeConfiance
     }
 
     var body: some View {
         VStack(spacing: 16) {
             if let liaison {
-                BoutonLiaisonVue(liaison: liaison, affichee: $liaisonAffichee)
+                BoutonLiaisonVue(liaison: liaison, ouvrir: { feuille = .liaison })
             }
 
             Button("Contrôle de sécurité") {
@@ -44,6 +50,15 @@ struct BalayageVue: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(vueModele.enCours || vueModele.envoiEnCours)
+
+            if listeDeConfiance != nil {
+                Button {
+                    feuille = .liste
+                } label: {
+                    Label("Mes appareils de confiance", systemImage: "list.bullet")
+                }
+                .buttonStyle(.bordered)
+            }
 
             if vueModele.enCours {
                 ProgressView("Balayage en cours…")
@@ -72,7 +87,10 @@ struct BalayageVue: View {
                     Text("Aucun appareil détecté")
                 } else {
                     BandeauNiveauVue(niveau: vueModele.niveauGlobal)
-                    ListeAppareilsVue(evaluations: vueModele.evaluations)
+                    ListeAppareilsVue(
+                        evaluations: vueModele.evaluations,
+                        surEnrolement: listeDeConfiance == nil ? nil : { feuille = .enrolement($0) }
+                    )
                 }
             case .controleImpossible(let raison):
                 // D4 : jamais « aucun appareil » quand le contrôle n'a pas abouti.
@@ -83,9 +101,48 @@ struct BalayageVue: View {
             }
         }
         .padding()
-        .sheet(isPresented: $liaisonAffichee) {
+        .sheet(item: $feuille) { feuille in
+            contenu(de: feuille)
+        }
+    }
+}
+
+/// Écran affiché en feuille par-dessus l'écran des contrôles.
+enum FeuilleAffichee: Identifiable {
+    case liaison
+    case liste
+    /// Enrôlement d'un appareil détecté pendant le dernier contrôle.
+    case enrolement(AppareilDetecte)
+
+    var id: String {
+        switch self {
+        case .liaison: return "liaison"
+        case .liste: return "liste"
+        case .enrolement(let appareil): return "enrolement-\(appareil.id.uuidString)"
+        }
+    }
+}
+
+extension BalayageVue {
+    /// Contenu d'une feuille. Une feuille dont le service n'existe pas n'affiche rien (ne peut pas arriver : les boutons
+    /// qui l'ouvrent ne sont proposés que si le service existe).
+    @ViewBuilder
+    fileprivate func contenu(de feuille: FeuilleAffichee) -> some View {
+        switch feuille {
+        case .liaison:
             if let liaison {
-                LiaisonCentraleVue(vueModele: liaison, fermer: { liaisonAffichee = false })
+                LiaisonCentraleVue(vueModele: liaison, fermer: { self.feuille = nil })
+            }
+        case .liste:
+            if let listeDeConfiance {
+                ListeConfianceVue(vueModele: listeDeConfiance.vueModeleListe(), fermer: { self.feuille = nil })
+            }
+        case .enrolement(let appareil):
+            if let listeDeConfiance {
+                NavigationView {
+                    EnrolementVue(appareil: appareil, vueModele: listeDeConfiance.vueModeleEnrolement())
+                }
+                .navigationViewStyle(.stack)
             }
         }
     }
@@ -115,6 +172,8 @@ struct BandeauNiveauVue: View {
 /// Liste des appareils détectés, du plus grave au moins grave puis du signal le plus fort au plus faible.
 struct ListeAppareilsVue: View {
     let evaluations: [AppareilEvalue]
+    /// Ouvre l'enrôlement d'un appareil inconnu, ou `nil` si la liste de confiance n'est pas disponible.
+    var surEnrolement: ((AppareilDetecte) -> Void)?
 
     var body: some View {
         List {
@@ -129,6 +188,12 @@ struct ListeAppareilsVue: View {
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                         EtiquetteNiveauVue(niveau: evaluation.niveau)
+                        // Seulement pour un appareil inconnu : un appareil déjà de confiance n'a rien à ajouter.
+                        if evaluation.niveau != nil, let surEnrolement {
+                            Button("C'est le mien") { surEnrolement(evaluation.appareil) }
+                                .font(.caption)
+                                .buttonStyle(.bordered)
+                        }
                     }
                 }
             }

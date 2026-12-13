@@ -22,7 +22,7 @@ struct EnrolementVue: View {
             } header: {
                 Text("Nom de l'appareil")
             } footer: {
-                Text("15 caractères au maximum : lettres sans accent, chiffres et espaces.")
+                Text("15 caractères au maximum : lettres sans accent, chiffres et espaces. N'ajoutez que vos propres appareils : un appareil de la liste ne déclenche plus d'alerte.")
             }
 
             Section {
@@ -63,6 +63,14 @@ struct EnrolementVue: View {
                     )
                     .foregroundStyle(.orange)
                 }
+            case .codeAbsent:
+                Section {
+                    Label(
+                        "Votre iPhone n'a pas de code de verrouillage : activez-en un dans Réglages (Touch ID et code) pour ajouter un appareil.",
+                        systemImage: "lock.slash"
+                    )
+                    .foregroundStyle(.orange)
+                }
             case .erreur:
                 Section {
                     Label("Une erreur est survenue : l'appareil n'a pas été ajouté.", systemImage: "xmark.octagon")
@@ -71,5 +79,10 @@ struct EnrolementVue: View {
             }
         }
         .navigationTitle("Nouvel appareil")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Annuler") { fermer() }
+            }
+        }
     }
 }
