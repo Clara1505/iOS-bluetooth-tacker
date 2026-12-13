@@ -313,4 +313,22 @@ Aucun résultat de ce paragraphe n'est constaté : les attendus sont des hypoth�
 
 **Prérequis constaté le 13/12 : l'iPhone doit avoir un code de verrouillage** (Touch ID facultatif). Sans code, l'ajout échoue en sécurité ; le message a été rendu explicite (commit `1a8f322`) mais n'a pas été revu sur l'iPhone. **À prévoir aussi pour l'iPhone de la démo.**
 
-**Limites connues.** Le mode d'authentification écrit dans l'historique est la méthode **disponible** (biométrie si l'iPhone en fait, sinon code), pas celle réellement utilisée (iOS ne la donne pas). Après un enrôlement, l'écran du contrôle en cours n'est pas réévalué : l'appareil passe en « Confiance » au contrôle suivant. Le plafond de 100 appareils n'est pas testable à la main (couvert par les tests automatiques).
+**Limites connues.** Le mode d'authentification écrit dans l'historique était la méthode **disponible** (biométrie si l'iPhone en fait, sinon code), pas celle réellement utilisée (iOS ne la donne pas). **Depuis #129, c'est « authentifié (biométrie ou code) »** (décision d'Aida, 13/12), voir ROB-8. Après un enrôlement, l'écran du contrôle en cours n'est pas réévalué : l'appareil passe en « Confiance » au contrôle suivant. Le plafond de 100 appareils n'est pas testable à la main (couvert par les tests automatiques).
+
+## 16. Robustesse de la liaison (PR #129, branche `feat/MAC-8-robustesse-liaison`), 13/12/2026
+
+Aucun résultat de ce paragraphe n'est constaté : les attendus sont des hypothèses, d'après des tests sur un harnais macOS, `cd Contrat && swift test` (vraie centrale) et la compilation pour iOS 15. À faire par Clara sur l'iPhone 7, avec la branche de #129 (qui contient #126 et #128). La coupure de la centrale à 10 s sans trame n'a pas été vue sur iPhone.
+
+| ID | À faire | Attendu (hypothèse) | Résultat |
+|---|---|---|---|
+| ROB-1 | ⌘U sur l'iPhone 7 ; sur le Mac : `cd Contrat && swift test` | Tous les tests passent ; 5 tests dans `Contrat/` | À faire |
+| ROB-2 | Appairage : scanner le QR, comparer le code, toucher « J'ai confirmé sur le Mac » **avant** de confirmer sur le Mac | Message orange (« … Confirmez sur le Mac, puis touchez « Réessayer » ») sous le **même** code court ; le bouton devient « Réessayer » ; pas de nouveau QR demandé | À faire |
+| ROB-3 | Après ROB-2, confirmer sur le Mac puis toucher « Réessayer » | Liaison « Centrale Mac connectée », le message orange disparaît | À faire |
+| ROB-4 | Après ROB-2, toucher « Les codes sont différents » | Retour à « Non connectée » ; un nouvel appairage repart avec un nouveau QR (le message orange ne reste pas affiché) | À faire |
+| ROB-5 | Liaison connectée. Lancer un contrôle **avec** un appareil inconnu, **attendre plus de 15 s**, puis relancer un contrôle avec un appareil inconnu | Les alertes du deuxième contrôle arrivent sur le Mac (compteur de la centrale reparti de 1, car nouveau canal) ; pas d'alerte perdue sans erreur | À faire |
+| ROB-6 | Même scénario, mais **arrêter la centrale** pendant l'attente avant de relancer le contrôle | « Centrale Mac : connexion perdue » avec un message ; « Se reconnecter » fonctionne après redémarrage de la centrale (appairage conservé : sinon refaire l'appairage) | À faire |
+| ROB-7 | Deux contrôles rapprochés (moins de 8 s) | Alertes reçues, sans réouverture de canal visible (comportement identique à LIA-5) | À faire |
+| ROB-8 | « Mes appareils de confiance » après un **nouvel** ajout avec cette version | La ligne d'historique indique « authentifié (biométrie ou code) » ; les anciennes lignes (« biométrie ») restent lisibles | À faire |
+| ROB-9 | Console Xcode pendant ROB-2 à ROB-6 | Aucune clé, code court, identifiant ni nom (hors lignes d'iOS sur l'adresse de la centrale, constatées en LIA-12) | À faire |
+
+**Limites connues.** ROB-5 dépend de la coupure à 10 s décrite dans `ServiceReceptionAlertes` : elle est couverte par des tests de la centrale, pas observée depuis l'iPhone. La réouverture du canal est testée avec une horloge simulée, pas avec 8 s réelles. Le message orange de ROB-2 apparaît pour toute erreur de **transport** à la confirmation (centrale coupée, injoignable, délai), pas seulement pour une confirmation trop tôt.
