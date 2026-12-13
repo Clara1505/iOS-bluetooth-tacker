@@ -1198,3 +1198,19 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 18:39
 - **Auteur** : Clara
 - **Prompt** : pour la centrale injoignable, le problème venait du réseau local, fais le petit nettoyage qui doit être fait par toi tout de suite et entièrement, prépare un message complet pour Aida avec TOUTES les décisions qu'elle doit prendre, même celles qu'on n'est pas sûr de faire, au moins si on a le temps je n'aurai pas à la relancer, la préparation de la démo on s'en occupera demain soir, et petite question autre : c'est normal que je ne puisse pas enregistrer la liste de confiance ?
+---
+- **Date et heure** : 2026-12-13 18:44
+- **Auteur** : Clara
+- **Prompt** : donne le message prêt à copier pour Aida, et concernant la liste de confiance, il faut l'implémenter maintenant
+---
+- **Date et heure** : 2026-12-13 18:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 18:54
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche et ouvre la PR
+---
+- **Date et heure** : 2026-12-13 18:55
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
