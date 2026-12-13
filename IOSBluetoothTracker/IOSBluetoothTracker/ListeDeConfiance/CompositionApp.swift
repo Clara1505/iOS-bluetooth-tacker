@@ -12,8 +12,8 @@ enum CompositionApp {
         return base.appendingPathComponent("liste-confiance.json")
     }
 
-    /// Premier lancement : supprime la liste, la clé HMAC et le jeton de la clé d'identité (appairage) hérités
-    /// d'une installation précédente (le Keychain peut survivre à la désinstallation, §3.8), puis construit le vérificateur.
+    /// Premier lancement : supprime la liste et la clé HMAC héritées d'une installation précédente
+    /// (le Keychain peut survivre à la désinstallation, §3.8), puis construit le vérificateur.
     /// - Returns: `nil` si quoi que ce soit échoue : tout appareil reste alors inconnu (échec en sécurité).
     static func creerVerificateur(defauts: UserDefaults = .standard) -> VerificateurConfiance? {
         do {
@@ -21,7 +21,7 @@ enum CompositionApp {
             let stockage = StockageListeDeConfianceSecure(urlFichier: try urlListe())
             try PremierLancement(
                 defauts: defauts,
-                actions: [stockage.reinitialiser, magasin.supprimer, MagasinIdentiteKeychain().supprimer]
+                actions: [stockage.reinitialiser, magasin.supprimer]
             ).executerSiNecessaire()
             let hacheur = try HacheurHMAC(magasin: magasin)
             return VerificateurConfiance(stockage: stockage, hacheur: hacheur)
