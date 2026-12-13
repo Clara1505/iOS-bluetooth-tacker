@@ -1054,3 +1054,187 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-12 16:39
 - **Auteur** : Clara
 - **Prompt** : oui, prépare les entrées de journal
+---
+- **Date et heure** : 2026-12-12 16:39
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 16:41
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-12 16:42
+- **Auteur** : Clara
+- **Prompt** : oui, prépare la fiche de tests
+---
+- **Date et heure** : 2026-12-12 16:43
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 16:44
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR@
+---
+- **Date et heure** : 2026-12-12 16:52
+- **Auteur** : Clara
+- **Prompt** : Tous est merge on peut continuer avec la suite
+---
+- **Date et heure** : 2026-12-12 17:07
+- **Auteur** : Clara
+- **Prompt** : oui, commence l'étape 1 dans un worktree
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-12 17:12
+- **Auteur** : Clara
+- **Prompt** : oui, lis PROTOCOLE.md et montre-moi le plan
+---
+- **Date et heure** : 2026-12-12 17:14
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR A
+---
+- **Date et heure** : 2026-12-13 01:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 01:55
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 01:57
+- **Auteur** : Clara
+- **Prompt** : j'ouvre Xcode sur quelle branche ? est ce que je dois compiler sur l'iphone ? ou juste juste xcode ?
+---
+- **Date et heure** : 2026-12-13 02:11
+- **Auteur** : Clara
+- **Prompt** : Le Cmd+B fonctionne très bien, par contre j'ai sur l'iPhone quelques warnings : [liste de 5 avertissements Xcode de LiaisonCentraleTests collée, omise du journal], par contre je ne sais pas à quel moment je connecte l'iPhone à la centrale
+---
+- **Date et heure** : 2026-12-13 02:15
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 02:16
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 02:17
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR B
+---
+- **Date et heure** : 2026-12-13 02:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 02:29
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 17:28
+- **Auteur** : Clara
+- **Prompt** : Avant de commencer la PR C, il y a un commentaire sur la PR 123, règle le problème afin qu'on puisse avancer
+---
+- **Date et heure** : 2026-12-13 17:34
+- **Auteur** : Clara
+- **Prompt** : oui fais ça
+---
+- **Date et heure** : 2026-12-13 17:38
+- **Auteur** : Clara
+- **Prompt** : oui, commence la PR C dans un worktree
+---
+- **Date et heure** : 2026-12-13 17:50
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 17:51
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 17:52
+- **Auteur** : Clara
+- **Prompt** : oui, commence par la fiche et le journal
+---
+- **Date et heure** : 2026-12-13 17:54
+- **Auteur** : Clara
+- **Prompt** : tu peux pousser et dis-moi exactement quels tests je dois réaliser et sur quelle branche
+---
+- **Date et heure** : 2026-12-13 18:03
+- **Auteur** : Clara
+- **Prompt** : Tous les tests passent, par contre je n'ai pas le bouton « Centrale Mac : non connectée »
+---
+- **Date et heure** : 2026-12-13 18:06
+- **Auteur** : Clara
+- **Prompt** : Je suis sur la bonne branche, mais je n'arrive pas à la récupérer sur Xcode
+---
+- **Date et heure** : 2026-12-13 18:16
+- **Auteur** : Clara
+- **Prompt** : ok c'est good ! bon par contre impossible de lier les deux, ça me met un message d'erreur comme quoi la centrale est injoignable, je suis pourtant bien sur le même réseau Wi-Fi sur les deux (qui n'est pas un partage de connexion, c'est mon Wi-Fi personnel)
+---
+- **Date et heure** : 2026-12-13 18:18
+- **Auteur** : Clara
+- **Prompt** : ok c'est good ! bon par contre impossible de lier les deux, ça me met un message d'erreur comme quoi la centrale est injoignable, je suis pourtant bien sur le même réseau Wi-Fi sur les deux (qui n'est pas un partage de connexion, c'est mon Wi-Fi personnel)
+---
+- **Date et heure** : 2026-12-13 18:30
+- **Auteur** : Clara
+- **Prompt** : ok c'est bon, pour les tests, LIA-9 ok, tous les tests de B sont ok, je ne peux pas tester un contrôle sans inconnu, il y a du monde autour de moi, LIA-11, ça fonctionne et se reconnecte correctement, voilà la console Xcode : [console Xcode collée, omise du journal (contient une adresse réseau)], je testerai le QR de plus de 10 min demain tout comme les tests sur le Wi-Fi de l'école, [sortie de « cd Contrat && swift test » collée, omise du journal]
+---
+- **Date et heure** : 2026-12-13 18:33
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 18:33
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 18:34
+- **Auteur** : Clara
+- **Prompt** : Fais-moi un point de ce qu'il reste à faire
+---
+- **Date et heure** : 2026-12-13 18:39
+- **Auteur** : Clara
+- **Prompt** : pour la centrale injoignable, le problème venait du réseau local, fais le petit nettoyage qui doit être fait par toi tout de suite et entièrement, prépare un message complet pour Aida avec TOUTES les décisions qu'elle doit prendre, même celles qu'on n'est pas sûr de faire, au moins si on a le temps je n'aurai pas à la relancer, la préparation de la démo on s'en occupera demain soir, et petite question autre : c'est normal que je ne puisse pas enregistrer la liste de confiance ?
+---
+- **Date et heure** : 2026-12-13 18:44
+- **Auteur** : Clara
+- **Prompt** : donne le message prêt à copier pour Aida, et concernant la liste de confiance, il faut l'implémenter maintenant
+---
+- **Date et heure** : 2026-12-13 18:53
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 18:54
+- **Auteur** : Clara
+- **Prompt** : oui, pousse la fiche et ouvre la PR
+---
+- **Date et heure** : 2026-12-13 18:55
+- **Auteur** : Clara
+- **Prompt** : oui, prépare les entrées de journal
+---
+- **Date et heure** : 2026-12-13 18:55
+- **Auteur** : Clara
+- **Prompt** : oui
+---
+- **Date et heure** : 2026-12-13 18:57
+- **Auteur** : Clara
+- **Prompt** : Avant de terminer pour aujourd'hui, rien n'est encore fait pour la liste de confiance ? Si c'est déjà fait, il faut qu'on fasse les tests en attendant Aida, et ensuite on pourra s'arrêter pour aujourd'hui
+---
+- **Date et heure** : 2026-12-13 19:15
+- **Auteur** : Clara
+- **Prompt** : 4-1 ok, TRU2 ok, 3 par contre impossible d'ajouter un appareil
+---
+- **Date et heure** : 2026-12-13 19:18
+- **Auteur** : Clara
+- **Prompt** : le message « une erreur est survenue : l'appareil n'a pas été ajouté », l'iPhone n'a pas de code, ni Touch ID activé
+---
+- **Date et heure** : 2026-12-13 19:25
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour les descriptions, ça fonctionne maintenant qu'il y a Touch ID, l'appareil enregistré est nommé comme de confiance, si je ne mets pas de nom je ne peux pas ajouter, pas de bouton pour un appareil déjà ajouté, la liste contient bien mes appareils, le retrait de l'appareil fonctionne aussi, tout comme l'ajout dans l'historique. Autre chose à faire en attendant Aida ?
+---
+- **Date et heure** : 2026-12-13 19:40
+- **Auteur** : Clara
+- **Prompt** : oui, j'ai fait les tests, voici les résultats : TRU4 ok, 7 les accents sont refusés, 9 ok, 10 ok, 11 [console Xcode collée, omise]
