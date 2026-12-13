@@ -67,4 +67,53 @@ struct ContratTests {
         }
         session.terminer()
     }
+
+    /// Hypothèse d'Aida (13/12) vérifiée sur la vraie centrale : une confirmation touchée **trop tôt** est refusée,
+    /// mais la centrale attend toujours ; après confirmation, un second essai sur la même session réussit.
+    @Test func confirmationTropTotPuisReessai() async throws {
+        let service = ServiceReceptionAlertes()
+        let vm = CentraleMacViewModel(serviceReception: service, fournisseurAdresseHote: { nil })
+        vm.demarrerCentrale()
+        var port: UInt16 = 0
+        for _ in 0..<250 { if case .enEcoute(let p) = vm.etatServeur { port = p; break }; try await Task.sleep(nanoseconds: 20_000_000) }
+        try #require(port != 0)
+        vm.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = vm.etatAppairage else { Issue.record("pas de QR"); return }
+
+        let session = SessionCentrale(charge: charge, identite: ServiceIdentiteIPhone(fabrique: FabFictive()))
+        _ = try await session.appairer()
+        await #expect(throws: (any Error).self) { try await session.ouvrirCanal() } // pas encore confirmé sur le Mac
+        vm.confirmerAppairage()
+        try await session.ouvrirCanal() // réessai : doit réussir
+        guard case .ouvert = vm.etatCanalChiffre else { Issue.record("canal fermé"); return }
+        try await session.envoyerAlerte(Alerte(niveau: .info, idHache: Data(repeating: 5, count: 32), balayagesRefs: [UUID()]))
+        #expect(try await attendre { vm.alertesRecues.count == 1 })
+        session.terminer()
+    }
+
+    /// Le rafraîchissement du canal (inactif depuis plus de 8 s) rouvre un canal que la vraie centrale accepte.
+    @Test func rafraichissementDuCanalContreLaVraieCentrale() async throws {
+        final class Horloge { var t = Date(timeIntervalSince1970: 5_000) }
+        let h = Horloge()
+        let service = ServiceReceptionAlertes()
+        let vm = CentraleMacViewModel(serviceReception: service, fournisseurAdresseHote: { nil })
+        vm.demarrerCentrale()
+        var port: UInt16 = 0
+        for _ in 0..<250 { if case .enEcoute(let p) = vm.etatServeur { port = p; break }; try await Task.sleep(nanoseconds: 20_000_000) }
+        try #require(port != 0)
+        vm.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = vm.etatAppairage else { Issue.record("pas de QR"); return }
+
+        let session = SessionCentrale(charge: charge, identite: ServiceIdentiteIPhone(fabrique: FabFictive()),
+                                      maintenant: { h.t })
+        _ = try await session.appairer()
+        vm.confirmerAppairage()
+        try await session.ouvrirCanal()
+        h.t += 9
+        try await session.rafraichirCanalSiInactif()
+        try await session.envoyerAlerte(Alerte(niveau: .alerte, idHache: Data(repeating: 6, count: 32), balayagesRefs: [UUID()]))
+        #expect(try await attendre { vm.alertesRecues.count == 1 })
+        #expect(vm.dernierCompteurAntiRejeu == 1)
+        session.terminer()
+    }
 }

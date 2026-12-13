@@ -96,6 +96,7 @@ extension ModeAuthentification {
         switch self {
         case .biometrie: return "biométrie"
         case .code: return "code"
+        case .authentifie: return "authentifié (biométrie ou code)"
         }
     }
 }

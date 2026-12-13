@@ -24,6 +24,9 @@ enum ActionHistorique: String, Codable {
 enum ModeAuthentification: String, Codable {
     case biometrie = "faceID"
     case code
+    /// Authentifié par biométrie **ou** code : iOS ne dit pas lequel (clé `.userPresence`). C'est la valeur écrite
+    /// aujourd'hui (décision d'Aida, 13/12) ; `biometrie` et `code` restent lisibles pour les historiques déjà écrits.
+    case authentifie
 }
 
 /// Entrée de l'historique des modifications de la liste (R2).

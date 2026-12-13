@@ -45,22 +45,28 @@ final class SessionCentrale {
     private let charge: ChargeUtileQRAppairage
     private let identite: ServiceIdentiteIPhone
     private let fabriqueClient: () -> ClientCentrale
+    private let maintenant: () -> Date
 
     private var client: ClientCentrale?
     private var signataire: (any SignataireIdentite)?
     private var cleIdentiteMac: P256.Signing.PublicKey?
     private var cleSessionVersMac: SymmetricKey?
     private var compteur: UInt64 = 0
+    /// Instant de la dernière trame authentifiée acceptée par la centrale (`0x03` ou `0x05`) : elle seule réarme son délai.
+    private var derniereTrameEnvoyee: Date?
 
     /// - Parameters:
     ///   - charge: contenu validé du QR de la centrale (adresse, port, empreinte de la clé du Mac, nonce).
     ///   - identite: gestion de la clé d'identité de l'iPhone (Secure Enclave).
     ///   - fabriqueClient: crée un client TCP par connexion (le vrai en production, un faux dans les tests).
+    ///   - maintenant: horloge (remplaçable dans les tests).
     init(
         charge: ChargeUtileQRAppairage,
         identite: ServiceIdentiteIPhone,
-        fabriqueClient: @escaping () -> ClientCentrale = { ClientCentraleReseau() }
+        fabriqueClient: @escaping () -> ClientCentrale = { ClientCentraleReseau() },
+        maintenant: @escaping () -> Date = { Date() }
     ) {
+        self.maintenant = maintenant
         self.charge = charge
         self.identite = identite
         self.fabriqueClient = fabriqueClient
@@ -169,6 +175,7 @@ final class SessionCentrale {
             }
             // Après `0x04` la centrale n'envoie plus rien : on surveille seulement sa fermeture.
             connexion.surveillerFermeture()
+            derniereTrameEnvoyee = maintenant()
         } catch {
             fermerConnexion()
             throw error
@@ -202,6 +209,23 @@ final class SessionCentrale {
             throw ErreurSessionCentrale.signatureImpossible
         }
         try await envoyer(client, type: .blocChiffre, corps: bloc)
+        derniereTrameEnvoyee = maintenant()
+    }
+
+    /// Délai d'inactivité de la centrale : 10 s sans trame authentifiée et elle coupe la connexion (`PROTOCOLE.md`).
+    /// On rouvre le canal dès 8 s, avec une marge pour la latence réseau.
+    static let seuilInactiviteSecondes: TimeInterval = 8
+
+    /// Rouvre le canal si la dernière trame date de plus de 8 s, **avant** un envoi.
+    ///
+    /// Sans cela, la centrale peut avoir coupé la connexion juste avant l'envoi : l'iPhone croirait avoir envoyé
+    /// et l'alerte serait perdue sans erreur. Ne fait rien si le canal n'est pas ouvert ou si la trame est récente.
+    /// - Throws: les erreurs de `ouvrirCanal()` (connexion impossible, vérification échouée…).
+    func rafraichirCanalSiInactif() async throws {
+        guard canalOuvert, let derniere = derniereTrameEnvoyee else { return }
+        if maintenant().timeIntervalSince(derniere) > Self.seuilInactiviteSecondes {
+            try await ouvrirCanal()
+        }
     }
 
     // MARK: - Fin
@@ -212,6 +236,7 @@ final class SessionCentrale {
         client = nil
         cleSessionVersMac = nil
         compteur = 0
+        derniereTrameEnvoyee = nil
     }
 
     /// Termine la session : ferme la connexion et oublie l'appairage, les clés de session et la clé d'identité.
