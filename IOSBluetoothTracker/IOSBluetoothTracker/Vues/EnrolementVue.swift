@@ -22,7 +22,7 @@ struct EnrolementVue: View {
             } header: {
                 Text("Nom de l'appareil")
             } footer: {
-                Text("15 caractères au maximum : lettres sans accent, chiffres et espaces.")
+                Text("15 caractères au maximum : lettres sans accent, chiffres et espaces. N'ajoutez que vos propres appareils : un appareil de la liste ne déclenche plus d'alerte.")
             }
 
             Section {
@@ -71,5 +71,10 @@ struct EnrolementVue: View {
             }
         }
         .navigationTitle("Nouvel appareil")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Annuler") { fermer() }
+            }
+        }
     }
 }

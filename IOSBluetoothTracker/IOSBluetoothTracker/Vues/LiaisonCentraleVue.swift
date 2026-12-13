@@ -8,13 +8,12 @@ import SwiftUI
 /// Bouton de l'écran principal : état de la liaison avec la centrale, ouvre l'écran de liaison.
 struct BoutonLiaisonVue: View {
     @ObservedObject var liaison: LiaisonCentraleVueModele
-    @Binding var affichee: Bool
+    /// Ouvre l'écran de liaison.
+    let ouvrir: () -> Void
 
     var body: some View {
         VStack(spacing: 4) {
-            Button {
-                affichee = true
-            } label: {
+            Button(action: ouvrir) {
                 Label(liaison.etat.titreCourt, systemImage: "desktopcomputer")
             }
             .buttonStyle(.bordered)

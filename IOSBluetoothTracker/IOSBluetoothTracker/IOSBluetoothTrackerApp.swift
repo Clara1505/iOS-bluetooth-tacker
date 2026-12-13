@@ -9,8 +9,9 @@ import SwiftUI
 
 @main
 struct IOSBluetoothTrackerApp: App {
-      /// Construit une seule fois (TRU-6). `nil` si la liste ou la clé est inutilisable : tout appareil est alors inconnu.
-    private let verificateur = CompositionApp.creerVerificateur()
+    /// Construit une seule fois (TRU-6). `nil` si la liste ou la clé est inutilisable : tout appareil est alors inconnu,
+    /// et les écrans de la liste de confiance ne sont pas proposés.
+    private let services = CompositionApp.creerServices()
     /// Service de position (IOS-7) : une seule lecture au moment d'un contrôle.
     private let servicePosition = ServicePositionCoreLocation()
     /// Liaison avec la centrale Mac : appairage par QR code, envoi des alertes d'un contrôle. Rien n'est enregistré.
@@ -18,12 +19,12 @@ struct IOSBluetoothTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-    // Liste de confiance pas encore passée : il manque le hacheur HMAC-SHA256 (TRU-6, relu par Aida).
             BalayageVue(
                 service: ServiceBalayageBluetooth(),
-                verificateur: verificateur,
+                verificateur: services?.verificateur,
                 servicePosition: servicePosition,
-                liaison: liaison
+                liaison: liaison,
+                listeDeConfiance: services
             )
                 .masquerApercuMultitache()
         }
