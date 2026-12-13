@@ -27,4 +27,11 @@ struct VerificateurConfiance {
     func estDeConfiance(_ appareil: AppareilDetecte, parmi ids: Set<Data>) -> Bool {
         ids.contains(hacheur.hacher(appareil.identifiantSysteme))
     }
+
+    /// Identifiant haché (HMAC-SHA256) d'un appareil, pour l'envoyer à la centrale sans l'identifiant brut (I5).
+    /// - Parameter appareil: appareil détecté pendant un contrôle.
+    /// - Returns: le condensat de 32 octets.
+    func idHache(de appareil: AppareilDetecte) -> Data {
+        hacheur.hacher(appareil.identifiantSysteme)
+    }
 }
