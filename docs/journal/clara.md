@@ -1182,3 +1182,19 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 18:30
 - **Auteur** : Clara
 - **Prompt** : ok c'est bon, pour les tests, LIA-9 ok, tous les tests de B sont ok, je ne peux pas tester un contrôle sans inconnu, il y a du monde autour de moi, LIA-11, ça fonctionne et se reconnecte correctement, voilà la console Xcode : [console Xcode collée, omise du journal (contient une adresse réseau)], je testerai le QR de plus de 10 min demain tout comme les tests sur le Wi-Fi de l'école, [sortie de « cd Contrat && swift test » collée, omise du journal]
+---
+- **Date et heure** : 2026-12-13 18:33
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 18:33
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 18:34
+- **Auteur** : Clara
+- **Prompt** : Fais-moi un point de ce qu'il reste à faire
+---
+- **Date et heure** : 2026-12-13 18:39
+- **Auteur** : Clara
+- **Prompt** : pour la centrale injoignable, le problème venait du réseau local, fais le petit nettoyage qui doit être fait par toi tout de suite et entièrement, prépare un message complet pour Aida avec TOUTES les décisions qu'elle doit prendre, même celles qu'on n'est pas sûr de faire, au moins si on a le temps je n'aurai pas à la relancer, la préparation de la démo on s'en occupera demain soir, et petite question autre : c'est normal que je ne puisse pas enregistrer la liste de confiance ?
