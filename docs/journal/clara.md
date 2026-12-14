@@ -1360,3 +1360,47 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 12:15
 - **Auteur** : Clara
 - **Prompt** : ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 12:16
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 12:17
+- **Auteur** : Clara
+- **Prompt** : je fais les tests TRU-4 et je te donne les résultats
+---
+- **Date et heure** : 2026-12-14 12:29
+- **Auteur** : Clara
+- **Prompt** : T1 ok, T2 ok, T3 on voit la liste et T4 on voit l'écran, et tant que j'y pense, après l'ajout d'un appareil, l'écran qui permet d'ajouter le nom du nouvel appareil ne s'enlève pas automatiquement
+---
+- **Date et heure** : 2026-12-14 12:36
+- **Auteur** : Clara
+- **Prompt** : pousse
+---
+- **Date et heure** : 2026-12-14 12:44
+- **Auteur** : Clara
+- **Prompt** : Les tests échouent toujours...
+---
+- **Date et heure** : 2026-12-14 14:04
+- **Auteur** : Clara
+- **Prompt** : Soit je ne suis pas sur le bon commit, soit tes correctifs n'ont pas fonctionné
+---
+- **Date et heure** : 2026-12-14 14:07
+- **Auteur** : Clara
+- **Prompt** : j'ai un souci... (sortie d'un git fetch collée : erreur SSH du réseau ; contenu collé omis)
+---
+- **Date et heure** : 2026-12-14 14:10
+- **Auteur** : Clara
+- **Prompt** : J'ai fait le merge, je teste T3 et T4, et c'est bon
+---
+- **Date et heure** : 2026-12-14 14:15
+- **Auteur** : Clara
+- **Prompt** : T5 c'est ok, TRU4-12 est corrigé, TRU4-13 ok, juste le clavier ne se ferme pas automatiquement donc le message n'est pas visible tout de suite, pour Touch ID c'est confortable. Par ailleurs, j'ai également fait le test avec un iPhone avec Face ID, et tout fonctionne
+---
+- **Date et heure** : 2026-12-14 14:16
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et ouvre la PR
+---
+- **Date et heure** : 2026-12-14 14:18
+- **Auteur** : Clara
+- **Prompt** : 1. c'est good, 2. même message que la dernière fois, laisse comme ça, 3. ils sont revenus, ajoute ce qu'il faut dans la PR de journal

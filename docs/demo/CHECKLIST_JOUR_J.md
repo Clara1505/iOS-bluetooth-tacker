@@ -11,7 +11,7 @@
 - [ ] iPhone : **code de verrouillage activé**, Touch ID réglé, niveau de batterie suffisant, chargeur.
 - [ ] Faire le parcours complet **une fois, de bout en bout, sur le réseau qui servira à la démo** : appairage, confirmation, un contrôle, une alerte reçue, enrôlement d'un appareil, relance, reconnaissance.
 - [ ] **Enrôler l'appareil qui servira à la démo** et vérifier qu'il est reconnu (H1).
-- [ ] **Mac : empêcher la mise en veille** pendant la démo (Réglages > Écran verrouillé / Batterie, ou dans un terminal : `caffeinate -d`, à laisser ouvert), et le laisser branché. Le 14/12, un QR de plus de 10 minutes a donné « Centrale injoignable » ; **hypothèse non testée : le Mac s'était mis en veille** (LIA-10).
+- [ ] **Mac : empêcher la mise en veille** pendant la démo (Réglages > Écran verrouillé / Batterie, ou dans un terminal : `caffeinate -d`, à laisser ouvert), et le laisser branché. Précaution générale (la veille du Mac n'est **pas** la cause du message « Centrale injoignable » vu le 14/12 pour un QR de plus de 10 minutes : le Mac ne s'était pas mis en veille, cause non établie, LIA-10).
 - [ ] Wi-Fi de la démo choisi : box ou routeur personnel, **pas** le partage de connexion d'un iPhone ; noter son nom, son mot de passe n'est pas dans le dépôt.
 - [ ] Plan B répété : `swift run CentraleMacApp --demo` puis `swift run SimulateurIPhone` (depuis le dossier `CentraleMac`).
 - [ ] **Vidéo de secours (PM-10)** : enregistrer l'écran de l'iPhone et celui du Mac pendant un parcours réussi ; la copier hors du dépôt (aucun identifiant réel, aucune adresse visible).

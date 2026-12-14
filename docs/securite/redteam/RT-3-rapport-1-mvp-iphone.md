@@ -10,13 +10,13 @@
 |---|---|
 | Cible | App iPhone (MVP) : balayage, niveaux d'alerte, liste de confiance, liaison avec la centrale |
 | Période | 08/12 au 14/12/2026 |
-| Matériel | iPhone 7 (iOS 15.8.7), MacBook Air 2018 (macOS 14.8.9), Xcode 16.2. iPhone 11 Pro Max (Face ID) et vrai traceur (AirTag) : **non utilisés** |
+| Matériel | iPhone 7 (iOS 15.8.7), MacBook Air 2018 (macOS 14.8.9), Xcode 16.2. iPhone 11 Pro Max : non utilisé ; un autre iPhone avec Face ID (modèle non consigné) a servi au test TRU-4 du 14/12 ; vrai traceur (AirTag) : **non utilisé** |
 | Méthode | Scénarios de `RT-2-scenarios-attaque.md` (RT2-01 à RT2-26) ; tests automatiques (`CasLimitesQA2Tests`, `CryptoCasLimitesTests`, `AttaquesReseauTests`, `Contrat/`) ; tests manuels de la fiche `docs/qualite/TESTS_PAR_PR.md` (§10 à §16) |
 | Gravités | Échelle de `STRIDE.md` ; **estimations de la red team, à confirmer par Aida** |
 
 ## 2. Résultat en bref
 
-10 défauts relevés (RT3-F1 à RT3-F10). **5 corrigés et fusionnés**, 1 atténué, 1 limite de la plateforme, 1 risque résiduel accepté par Aida, **1 ouvert** (RT3-F7) et **1 sans cause établie** (RT3-F10). Aucune faille de confidentialité des données de la liste ni de l'identité de l'iPhone n'a été constatée **dans ce qui a été testé** ; cela ne prouve pas leur absence (voir §4).
+11 défauts relevés (RT3-F1 à RT3-F11). **5 corrigés et fusionnés**, **1 corrigé en attente de fusion** (RT3-F11, #134), 1 atténué, 1 limite de la plateforme, 1 risque résiduel accepté par Aida, **1 ouvert** (RT3-F7) et **1 sans cause établie** (RT3-F10). Une faille de confidentialité a été constatée par Clara le 14/12 (RT3-F11 : feuilles lisibles dans le sélecteur d'apps) et corrigée ; aucune autre n'a été constatée **dans ce qui a été testé**, ce qui ne prouve pas leur absence (voir §4).
 
 ## 3. Failles et défauts
 
@@ -31,7 +31,8 @@
 | RT3-F7 | « Révoquer et régénérer QR » ne ferme pas la connexion réseau de la centrale (le service d'écoute n'a pas de fonction pour cela). L'iPhone ne s'en aperçoit qu'à l'envoi suivant ; **hypothèse non testée** : la première alerte envoyée après une révocation peut être perdue sans erreur visible | D4, E2 | Moyen (estimation) | Revue du code, 14/12 | **Ouverte**. Signalée à Aida (#132), correction **après la démo**, à décider par elle |
 | RT3-F8 | La console Xcode montre l'adresse et le port de la centrale (lignes `[connection]` écrites par iOS) | I2 | Faible | LIA-12, ROB-9 | **Limite de la plateforme**, pas notre code (aucun `print`, `NSLog` ni `os_log`, contrôle du 13/12). Parade : lancer l'app depuis l'écran d'accueil et ne pas projeter Xcode. **Hypothèse non testée** : pas de ces lignes hors lancement Debug |
 | RT3-F9 | N'importe quel appareil inconnu peut être enrôlé, y compris un traceur glissé par un tiers ; un proche qui connaît le code de l'iPhone peut aussi enrôler | S3, E1, R2 | Moyen | Scénarios RT2-23, RT2-24 | **Risque résiduel accepté par Aida** (RR10, RR6) : protégé par l'authentification, l'avertissement affiché (« N'ajoutez que vos propres appareils ») et l'historique |
-| RT3-F10 | Un QR de plus de 10 minutes donne « Centrale injoignable » sur l'iPhone, au lieu du message « connexion coupée » attendu | D4 | Faible | LIA-10, 14/12 | **Cause non établie**. Le Mac n'était pas en veille ; hypothèses non testées : adresse ou port changé, centrale redémarrée. Test à refaire sans rien toucher pendant 11 minutes |
+| RT3-F11 | Aperçu multitâche : les feuilles ouvertes (liste de confiance, « Nouvel appareil », liaison avec la centrale) restaient **lisibles** dans le sélecteur d'apps ; seule la racine était masquée | I3 | Moyen (estimation) | Test TRU-4 de Clara (T3, T4), iPhone 7, 14/12 | **Corrigée dans #134, en attente de fusion** : fenêtre blanche posée au passage en arrière-plan. Une première correction (`ScenePhase` sur la feuille) a **échoué** au test de Clara ; la seconde est **confirmée OK sur l'iPhone 7** (T3, T4). Confirmée aussi sur un iPhone avec Face ID (modèle non consigné) |
+| RT3-F10 | Un QR de plus de 10 minutes donne « Centrale injoignable » sur l'iPhone, au lieu du message « connexion coupée » attendu | D4 | Faible | LIA-10, 14/12 | **Cause non établie**. Le Mac n'était pas en veille ; hypothèses non testées : adresse ou port changé, centrale redémarrée. **Retest de Clara le 14/12 : même message** (« Centrale injoignable »). Décision de Clara : on le laisse en l'état, non corrigé et non expliqué. Le QR est bien refusé et rien n'est envoyé : effet de sécurité correct, message trompeur |
 
 ## 4. Scénarios de RT-2 et ce qui est établi
 
@@ -43,9 +44,9 @@
 | RT2-12 à RT2-18 (rejeu, falsification, trames malformées, flood, accaparement) | Couvert sur la boucle locale (RT4-F1 à F4) ; **RT4-F3 reste ouverte** ; non rejoué sur un iPhone en réseau réel |
 | RT2-19 (réseau coupé pendant une alerte) | Couvert : coupure du Wi-Fi ou arrêt de la centrale pendant un envoi (LIA-11, ROB-6) : message « connexion perdue », pas de plantage |
 | RT2-21 (console) | Couvert : aucun identifiant, clé, code ni nom écrit par notre code (LIA-12, ROB-9, TRU4-11) ; voir RT3-F8 |
-| RT2-23 (annuler la biométrie) | Couvert sur l'iPhone 7 avec Touch ID (TRU4-4) : rien n'est ajouté. **Face ID non testé** |
+| RT2-23 (annuler la biométrie) | Couvert sur l'iPhone 7 avec Touch ID (TRU4-4) : rien n'est ajouté. **Face ID : testé par Clara le 14/12 sur un autre iPhone, « tout fonctionne »** (modèle et détail non consignés) |
 | RT2-24 (un proche ajoute un traceur) | Constaté : l'ajout est possible, par conception (RT3-F9) |
-| RT2-26 (aperçu multitâche) | Vignette blanche sur l'écran principal (COM-9). **Les feuilles (liste, enrôlement) : à vérifier** (TRU-4, #40) |
+| RT2-26 (aperçu multitâche) | Vignette blanche sur l'écran principal (COM-9). **Les feuilles étaient lisibles** (RT3-F11, trouvée par le test TRU-4 du 14/12) ; corrigé dans #134, T3 et T4 OK sur l'iPhone 7 après correction |
 | RT2-02, RT2-04, RT2-05 (lieu très fréquenté avec iPhones qui émettent, suivi, H1) | **Non testés** : demandent un traceur réel (AirTag) |
 | RT2-06 (faire passer un inconnu pour un appareil de confiance) | **Non testé** : dépend du critère « même appareil » (H1) |
 | RT2-20 (valeur marqueur fictive et purge de fin de séance), RT2-22 (comptes déconnectés en fin de séance) | **Non testés** |
@@ -60,6 +61,6 @@
 
 ## 6. Suivi
 
-- Corrections : #119 (F1), #128 (F2), #129 (F3, F4, F6), #132 (F5). Ouvert : F7 (après la démo, décision d'Aida), F10 (test à refaire).
+- Corrections : #119 (F1), #128 (F2), #129 (F3, F4, F6), #132 (F5), #134 (F11, en attente de fusion). Ouvert : F7 (après la démo, décision d'Aida), F10 (retesté le 14/12, même message, laissé en l'état).
 - Liens : `RT-2-scenarios-attaque.md`, `RT-4-F1` à `RT-4-F4`, `STRIDE.md` (RR6, RR9, RR10 à insérer), fiche `TESTS_PAR_PR.md`.
 - Issue : #55 (RT-3).
