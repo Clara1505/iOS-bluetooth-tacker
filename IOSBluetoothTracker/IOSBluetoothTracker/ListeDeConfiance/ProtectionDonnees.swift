@@ -73,3 +73,59 @@ enum VerificationProtection {
         return attributs[.protectionKey] as? FileProtectionType == .complete
     }
 }
+
+/// Pose une fenêtre blanche au-dessus de tout (feuilles comprises) quand l'app quitte le premier plan (TRU-4, menace I3).
+///
+/// Pourquoi : le masquage par `ScenePhase` ne couvrait pas les feuilles (`.sheet`) sur l'iPhone 7 en iOS 15.8.7 :
+/// la liste et l'écran d'ajout restaient lisibles dans le sélecteur d'apps (constaté par Clara le 14/12, deux fois).
+/// Une fenêtre UIKit séparée, d'un niveau supérieur, couvre toute l'app quelle que soit la feuille ouverte.
+/// `willResignActive` est envoyé avant la capture de l'aperçu : la fenêtre est posée à temps (hypothèse à vérifier
+/// sur l'iPhone, voir fiche TRU4-T3 et T4).
+///
+/// Les notifications sont reçues sur la file principale (`queue: .main`) : tout le code de la classe s'exécute donc sur le
+/// fil principal, sans passer par une API d'isolation postérieure à iOS 15.
+final class FenetreMasquage {
+
+    private var fenetre: UIWindow?
+    private var observateurs: [NSObjectProtocol] = []
+
+    /// Commence à écouter les passages en arrière-plan. À appeler une seule fois, au lancement de l'app.
+    func demarrer() {
+        guard observateurs.isEmpty else { return }
+        let centre = NotificationCenter.default
+        observateurs.append(centre.addObserver(
+            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.afficher()
+        })
+        observateurs.append(centre.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.retirer()
+        })
+    }
+
+    /// Affiche la fenêtre blanche sur la scène active. Sans scène connectée, ne fait rien (le masquage par
+    /// `ScenePhase` de la racine reste actif).
+    private func afficher() {
+        guard fenetre == nil else { return }
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first
+        guard let scene else { return }
+        let nouvelle = UIWindow(windowScene: scene)
+        // Au-dessus des feuilles et des alertes ; pas de makeKeyAndVisible : on ne vole pas le focus clavier.
+        nouvelle.windowLevel = UIWindow.Level.alert + 1
+        nouvelle.backgroundColor = .systemBackground
+        nouvelle.rootViewController = UIViewController()
+        nouvelle.rootViewController?.view.backgroundColor = .systemBackground
+        nouvelle.isHidden = false
+        fenetre = nouvelle
+    }
+
+    /// Retire la fenêtre quand l'app redevient active.
+    private func retirer() {
+        fenetre?.isHidden = true
+        fenetre = nil
+    }
+}
