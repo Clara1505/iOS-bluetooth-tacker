@@ -1508,3 +1508,63 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 15:28
 - **Auteur** : Clara
 - **Prompt** : ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 15:29
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 15:33
+- **Auteur** : Clara
+- **Prompt** : Tout est fusionné sur dev, il faut mettre un tag maintenant, et ouvrir une PR sur main, c'est le code de main qui sera en démo
+---
+- **Date et heure** : 2026-12-14 15:35
+- **Auteur** : Clara
+- **Prompt** : Tout est fusionné sur dev, il faut mettre un tag maintenant, et ouvrir une PR sur main, c'est le code de main qui sera en démo
+---
+- **Date et heure** : 2026-12-14 15:37
+- **Auteur** : Clara
+- **Prompt** : oui, crée le tag et ouvre la PR, elle ne sera mergée que lorsque j'aurai tout retesté une première fois et ajouté le journal des prompts
+---
+- **Date et heure** : 2026-12-14 15:41
+- **Auteur** : Clara
+- **Prompt** : (sorties de `swift test` des dossiers CentraleMac et Contrat collées ; contenu collé omis) tu me confirmes que tout passe ?
+---
+- **Date et heure** : 2026-12-14 15:47
+- **Auteur** : Clara
+- **Prompt** : j'ai cette petite erreur, c'est quoi ? (message d'erreur Xcode collé : testExample() des tests d'interface, « Failed to terminate » ; chemin local omis)
+---
+- **Date et heure** : 2026-12-14 15:53
+- **Auteur** : Clara
+- **Prompt** : c'est bon, l'erreur a disparu
+---
+- **Date et heure** : 2026-12-14 16:12
+- **Auteur** : Clara
+- **Prompt** : c'est bon, c'est réinstallé, tout est testé, donc normalement on est prêt pour demain
+---
+- **Date et heure** : 2026-12-14 16:15
+- **Auteur** : Clara
+- **Prompt** : Je vais faire la vidéo ce soir, tout le reste des tests est réalisé, j'attends le journal et les prompts d'Eva, une fois que je les ai, on génère le journal des prompts et tu me feras un point de ce qu'il faut retenir et dire à l'oral (dans cette discussion)
+---
+- **Date et heure** : 2026-12-14 16:16
+- **Auteur** : Clara
+- **Prompt** : Petite question à part, est-ce que c'est normal que la quasi-totalité des appareils lus soient « Sans nom » ?
+---
+- **Date et heure** : 2026-12-14 16:18
+- **Auteur** : Clara
+- **Prompt** : Le souci est que par exemple je détecte mon Mac via l'iPhone 7 (qui est à moi) mais pas depuis l'iPhone 11 qui appartient à une autre personne du groupe, donc j'ai peur que ça gêne lors de la démo
+---
+- **Date et heure** : 2026-12-14 16:21
+- **Auteur** : Clara
+- **Prompt** : il voit d'autres appareils, mais ma peur est que le Mac (et après nouveau test mon iPhone de tous les jours, c'est la même chose) apparaissent sous « Appareil sans nom »...
+---
+- **Date et heure** : 2026-12-14 16:25
+- **Auteur** : Clara
+- **Prompt** : j'ai un casque, je teste ça ce soir
+---
+- **Date et heure** : 2026-12-14 19:28
+- **Auteur** : Clara
+- **Prompt** : j'ai testé avec un casque, il n'apparaît pas toujours... Dans le pire des cas, on fera le test depuis mon iPhone d'où mes appareils Apple sont visibles, à part la vidéo et le journal des prompts, que reste-t-il à faire pour demain ?
+---
+- **Date et heure** : 2026-12-14 19:32
+- **Auteur** : Clara
+- **Prompt** : la chaîne complète a aussi été testée sur l'iPhone 11, donc tout fonctionne. Génère le journal des prompts complet, et crée le nouveau tag, je demanderai ensuite à un des membres du groupe de faire le merge sur main afin que je puisse faire une « répétition générale » depuis main
