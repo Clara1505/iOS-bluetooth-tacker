@@ -1239,6 +1239,65 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Auteur** : Clara
 - **Prompt** : oui, j'ai fait les tests, voici les résultats : TRU4 ok, 7 les accents sont refusés, 9 ok, 10 ok, 11 [console Xcode collée, omise]
 ---
+- **Date et heure** : 2026-12-13 22:47
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-13 22:52
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-13 22:52
+- **Auteur** : Clara
+- **Prompt** : prépare le texte pour STRIDE.md et ajoute les tests à la fiche
+---
+- **Date et heure** : 2026-12-14 07:33
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 07:35
+- **Auteur** : Clara
+- **Prompt** : 1. La PR est ouverte et Aida prévenue, pour le reste je le fais dans la journée, il n'y a plus de dev à faire ?
+---
+- **Date et heure** : 2026-12-14 09:59
+- **Auteur** : Clara
+- **Prompt** : Je viens de connecter l'iPhone à la centrale via le Wi-Fi de l'école, ça fonctionne très bien, donne-moi tous les autres tests que je dois effectuer aujourd'hui
+---
+- **Date et heure** : 2026-12-14 10:19
+- **Auteur** : Clara
+- **Prompt** : ROB 1 ok, LIA 15 ok, ROB 2 ok, ROB 3 ok, ROB 4 ok sur l'iPhone, sur le Mac j'ai toujours le code court d'affiché, ROB 5 si c'est tentative d'appairage avec une centrale arrêtée ça ne fonctionne pas, et si je l'arrête pendant un contrôle, j'ai un message : connexion perdue, ROB 7 et 8 ok, voilà la console Xcode [console collée, omise]. J'ai remarqué deux bugs : quand on génère un QR avant de démarrer la centrale il n'est plus valable après le démarrage, sauf qu'il ne se supprime pas de l'écran donc ça peut être confusant ; pareil en cas de révocation de la connexion, sur l'autre appareil ça ne se déconnecte pas automatiquement
+---
+- **Date et heure** : 2026-12-14 10:30
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-14 10:30
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-14 10:31
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 10:31
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la description de #130
+---
+- **Date et heure** : 2026-12-14 10:33
+- **Auteur** : Clara
+- **Prompt** : fais-moi la liste des tests à faire, le résultat attendu (détaille ce qu'il faut faire, ce n'est pas toujours très clair). Puis fais un point sur l'avancement et ce qu'il reste à faire
+---
+- **Date et heure** : 2026-12-14 10:56
+- **Auteur** : Clara
+- **Prompt** : je ne suis pas sur le bon commit... [sortie de terminal collée, omise]
+---
+- **Date et heure** : 2026-12-14 11:13
+- **Auteur** : Clara
+- **Prompt** : ROB 5, le résultat est celui attendu, ROB 10 OK, ROB 11 les deux tests ont le résultat attendu, LIA 8 je ne pense pas pouvoir le faire, il y a toujours des appareils Bluetooth... je teste LIA 10 tout de suite, si c'est concluant, est-ce que je peux prévenir l'équipe qu'il faut merger les PR ouvertes ?
+---
+- **Date et heure** : 2026-12-14 11:25
+- **Auteur** : Clara
+- **Prompt** : après 10 min, j'ai un message qui dit centrale injoignable, et oui tu peux pousser les changements
 - **Date et heure** : 2026-12-13 19:29
 - **Auteur** : Clara
 - **Prompt** : oui, pousse et mets à jour la description
