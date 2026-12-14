@@ -171,7 +171,8 @@ hypothèse, jamais comme un fait.
 
 ### RGPD
 - Algorithme de hachage des identifiants : HMAC-SHA256, clé secrète en Keychain
-  « ThisDeviceOnly », renouvelée à chaque purge.
+  « ThisDeviceOnly », stable (CHOIX_CRYPTO.md §3.4). La centrale purge tout en fin de séance :
+  elle ne peut donc pas relier deux séances.
 - Durée de purge : 72 h.
 
 ## 7. Conventions de code Swift et tests

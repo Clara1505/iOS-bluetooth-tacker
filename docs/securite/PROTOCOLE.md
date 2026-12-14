@@ -2,7 +2,7 @@
 
 > **Version 1.1**, 11/12/2026. Rédaction : Aida (crypto). v1 relue par Onur (#101).
 > Référence de MAC-8 (#92). Complète `CHOIX_CRYPTO.md` (§3.2 à §3.3) et `docs/architecture/transport.md`.
-> Règle de vérification (CLAUDE.md §5) : chaque point est marqué **[Dans le code]** (lu dans `dev` au commit `23e8e5a`, avec la PR qui l'a introduit) ou **[À implémenter]** (décidé, pas encore codé).
+> Règle de vérification (CLAUDE.md §5) : chaque point est marqué **[Dans le code]** (lu dans `dev` au commit `346b25b`, avec la PR qui l'a introduit) ou **[À implémenter]** (décidé, pas encore codé).
 > **Ce document ne change plus sans relecture d'Aida.** Toute modification d'un libellé, d'une taille ou d'un ordre d'octets casse la compatibilité entre l'iPhone et la centrale. Historique des versions : §12.
 
 ## 1. Conventions
@@ -84,13 +84,15 @@ Le Mac **n'envoie jamais de message d'erreur** : une trame refusée ne reçoit p
 - `169.254.x.x` (adresse auto-attribuée, pas de vrai réseau) ;
 - `192.0.0.0/24`, qui contient l'adresse technique **CLAT** `192.0.0.2`. **Constat du 11/12** (Clara, hotspots d'un iPhone 17 et d'un iPhone 14, deux opérateurs) : sur ces hotspots, le Mac ne reçoit en IPv4 que `192.0.0.2`, injoignable depuis l'iPhone, et des adresses IPv6. **[Hypothèse]** : ces hotspots ne donnent que de l'IPv6 aux clients. Non vérifié sur l'iPhone 7 (iOS 15).
 
-**Mode local** : sans adresse utilisable, le QR porte `127.0.0.1` et la centrale affiche un avertissement orange : seul un client tournant sur ce Mac peut se connecter. C'est le mode de la démo du 15/12 (client de simulation, §11). L'indicateur est remis à faux à la purge.
+**Mode local** : sans adresse utilisable, le QR porte `127.0.0.1` et la centrale affiche un avertissement orange : seul un client tournant sur ce Mac peut se connecter, et la centrale **refuse toute connexion qui ne vient pas du bouclage** (`accepterSeulementLeBouclage`, #108). C'est le **plan de secours** de la démo du 15/12 (client de simulation) ; la démo elle-même se fait avec un vrai iPhone (ci-dessous). L'indicateur est remis à faux à la purge.
 
 **Bonjour** : l'annonce `_antitracker._tcp` reste active, mais le client ne s'en sert pas.
 
 Mettre l'adresse dans le QR ne pose pas de problème de sécurité : le QR est affiché sur l'écran du Mac, et l'authenticité du Mac repose sur l'empreinte de sa clé, pas sur l'adresse. Une mauvaise adresse rend l'appairage impossible, pas dangereux.
 
-**[À décider après le 15/12]** : connexion d'un vrai iPhone. Piste principale : l'**IPv6** (le Mac a des adresses IPv6 sur le hotspot et l'écoute les accepte déjà). Cela demande d'accepter une adresse IPv6 dans `adresseHote`, donc un QR **v3**. Bonjour reste une piste, non testée sur ces hotspots. Décision avec Onur.
+**Connexion d'un vrai iPhone [Dans le code, #122 à #126]** : sur un Wi-Fi qui donne une adresse IPv4 au Mac, l'iPhone lit l'adresse dans le QR et se connecte. Testé sur l'iPhone 7 le 13/12 (Wi-Fi personnel) et le 14/12 (Wi-Fi de l'école). Prérequis : la permission « Réseau local » accordée sur l'iPhone.
+
+**[À décider après le 15/12]** : hotspot qui ne donne que de l'IPv6. Piste principale : accepter une adresse IPv6 dans `adresseHote`, donc un QR **v3**. Bonjour reste une piste, non testée sur ces hotspots. Décision avec Onur.
 
 ## 5. Ordre des échanges
 
@@ -111,7 +113,7 @@ iPhone                                    Mac
   |---- 0x05 ... ------------------------->|  (pas d'accusé de réception)
 ```
 
-**[À implémenter, PR D]** : le traitement des trames reçues et l'envoi des réponses `0x02` et `0x04` sur la connexion. Aujourd'hui, le vue-modèle **refuse toute trame** (verdict `refusee`), ce qui coupe la connexion : l'application ne peut pas encore authentifier un client. C'est voulu.
+**[Dans le code, #108]** : la centrale traite les trames reçues et renvoie `0x02` et `0x04` sur la connexion. **[Dans le code, #125, #126]** : côté iPhone, `SessionCentrale` enchaîne appairage, ouverture du canal et envoi des alertes.
 
 **Types acceptés par le Mac selon l'état [Dans le code, #103]** (`TypeTrameTCP.typesAcceptes`) :
 
@@ -128,7 +130,7 @@ L'appairage et la session chiffrée vivent dans la mémoire du Mac, **pas dans l
 ## 6. Appairage (MAC-2) **[Dans le code]**
 
 **Demande `0x01`** (`DemandeAppairageIPhone`) : `clePubliqueIPhoneBrute` (64), `nonceAppairage` (16), `signaturePreuveIPhone` (64).
-Données signées par la clé d'identité de l'iPhone (Secure Enclave sur l'iPhone) :
+Données signées par la clé d'identité de l'iPhone (Secure Enclave, clé gardée **en mémoire seulement**, nouvelle à chaque appairage et jamais enregistrée, #123) :
 
 ```
 "antitracker-preuve-iphone-v1" ‖ nonceAppairage (16) ‖ empreinteClePubliqueMac (32) ‖ clePubliqueIPhone (64)
@@ -235,7 +237,7 @@ Le niveau est signé sans indication de longueur. Ce n'est pas exploitable tant 
 
 État tenu **par connexion** dans `ServiceReceptionAlertes` (valeurs de production, réglables dans `init` pour les tests) :
 
-- **Au plus 2 connexions simultanées, dont au plus 1 authentifiée.** Une troisième connexion est refusée.
+- **Au plus 2 connexions simultanées, dont au plus 1 authentifiée.** Quand les 2 places sont prises, la plus ancienne connexion **qui n'a encore fait accepter aucune trame** est évincée (#108) ; s'il n'y en a pas, la nouvelle connexion est refusée.
 - **Authentification d'une connexion** : une trame `0x03` ou `0x05` acceptée. La nouvelle connexion authentifiée **remplace** l'ancienne (reconnexion de l'iPhone, cohérent avec le remplacement des clés).
 - **Échéance unique par connexion** : une connexion a **10 s** pour envoyer une première trame acceptée (`0x01`, `0x03` ou `0x05`), sinon elle est coupée. Une `0x01` acceptée accorde une seule échéance de plus ; elle ne la réarme jamais ensuite. Seule une trame **authentifiée** acceptée réarme l'échéance. Une connexion authentifiée silencieuse plus de 10 s est coupée : le client se reconnecte (§5).
 - **Débit par connexion** : 10 trames par fenêtre de 1 s au maximum. Au-delà, la connexion est coupée (`debitConnexionDepasse`) ; les autres connexions ne sont pas touchées.
@@ -244,11 +246,16 @@ Le niveau est signé sans indication de longueur. Ce n'est pas exploitable tant 
 
 Ces règles corrigent **RT4-F4** : un envoi au compte-gouttes ne prolonge plus une connexion non authentifiée.
 
-**Décisions pour la PR D [À implémenter]** :
-- **Éviction** : quand les 2 places sont prises, évincer la plus ancienne connexion **qui n'a encore envoyé aucune trame acceptée**. Pas « la plus ancienne non authentifiée » : pendant l'appairage, la connexion de l'iPhone n'est pas encore authentifiée, et un attaquant qui ouvre des connexions en boucle l'évincerait. Un attaquant ne peut pas produire de `0x01` acceptée sans le nonce du QR.
-- **Limiteur de MAC-6** : retirer le **blocage global** de 5 s après 3 falsifications. Aujourd'hui, un attaquant qui se reconnecte 3 fois avec un bloc falsifié bloque l'iPhone 5 s, en boucle. Couper la connexion fautive suffit comme sanction.
-- **Mode local** : limiter l'écoute au bouclage (`requiredInterfaceType = .loopback`) quand le QR porte `127.0.0.1`, pour qu'aucun appareil du hotspot ne puisse se connecter pendant la démo.
-- **Authentification et RT4-F3** : un `0x03` accepté ne prouve pas que le client détient les clés de session (il peut être rejoué). Une fois RT4-F3 corrigé, seule la **confirmation de clé** ou un `0x05` valide authentifie une connexion.
+**Côté iPhone [Dans le code, #129, #132]** :
+- **Canal inactif** : avant un envoi, si la dernière trame date de plus de **8 s**, l'iPhone rouvre le canal (échange `0x03` / `0x04` complet et signé, compteur remis à 1) ; la centrale coupe à 10 s.
+- **Fermeture par la centrale** : vérifiée chaque seconde quand la liaison est connectée. Une fermeture après au moins **9 s** d'inactivité est normale (le prochain envoi rouvre le canal) ; une fermeture plus tôt est signalée à l'utilisateur.
+- **Confirmation trop tôt** : si l'ouverture du canal échoue pour une raison réseau, l'appairage est gardé et l'utilisateur peut réessayer ; une vérification cryptographique échouée efface l'appairage.
+
+**Décisions de la PR D [Dans le code, #108]** :
+- **Éviction** : la plus ancienne connexion **qui n'a encore envoyé aucune trame acceptée**, et non « la plus ancienne non authentifiée » : pendant l'appairage, la connexion de l'iPhone n'est pas encore authentifiée, et un attaquant qui ouvre des connexions en boucle l'évincerait.
+- **Limiteur de MAC-6** : plus de fenêtre de débit globale (`3e0af9d`), et le blocage de 5 s après 3 falsifications n'est plus déclenché ; le débit est limité par connexion. Couper la connexion fautive suffit comme sanction.
+- **Mode local** : refus de toute connexion qui ne vient pas du bouclage quand le QR porte `127.0.0.1` (§4).
+- **Authentification et RT4-F3 [À implémenter après le 15/12]** : un `0x03` accepté ne prouve pas que le client détient les clés de session (il peut être rejoué). Une fois RT4-F3 corrigé, seule la **confirmation de clé** ou un `0x05` valide authentifie une connexion.
 
 ## 10. Failles connues liées au protocole
 
@@ -257,7 +264,8 @@ Ces règles corrigent **RT4-F4** : un envoi au compte-gouttes ne prolonge plus u
 | RT4-F1 | Un `0x03` invalide détruisait la session ouverte | **Corrigée (#102)** : rien n'est détruit avant validation, anti-rejeu remis à zéro seulement après un échange réussi |
 | RT4-F2 | Une `0x01` invalide détruisait le QR et la clé du Mac | **Corrigée (#102)** : demande seulement refusée, QR expiré à date fixe (600 s) |
 | RT4-F3 | Un `0x03` valide rejoué remplace la session (et, depuis #105, la connexion authentifiée) | **Ouverte**. Confirmation de clé si le temps le permet ; sinon faille connue présentée à l'oral. Test en `withKnownIssue` |
-| RT4-F4 | Un client non authentifié gardait l'unique connexion | **Corrigée (#105)**. Limite restante : deux connexions silencieuses renouvelées en boucle occupent les deux places jusqu'à leur échéance (éviction prévue en PR D, §9) |
+| RT4-F4 | Un client non authentifié gardait l'unique connexion | **Corrigée (#105)**. Limite restante : deux connexions silencieuses renouvelées en boucle occupent les deux places jusqu'à leur échéance (éviction en place, #108, §9) |
+| RT3-F7 | « Révoquer et régénérer QR » ne ferme pas la connexion réseau ; l'iPhone ne s'en aperçoit qu'à l'envoi suivant | **Ouverte**. Ne permet ni de lire ni de falsifier une alerte ; correction après la démo (décision d'Aïda, 14/12) |
 
 Rapports : `docs/securite/redteam/`. Tests : `CryptoCasLimitesTests` et `AttaquesReseauTests`.
 
@@ -265,8 +273,8 @@ Rapports : `docs/securite/redteam/`. Tests : `CryptoCasLimitesTests` et `Attaque
 
 - Messages du Mac vers l'iPhone sur le canal chiffré (le sens m2i est dérivé, mais aucun type ne l'utilise).
 - Accusé de réception des alertes.
-- Code d'envoi côté iPhone : pour la démo du 15/12, le client est un exécutable de simulation dans le paquet `CentraleMac` (option A), sur le même Mac (mode local, §4), présenté comme tel à l'oral.
-- Connexion d'un vrai iPhone sur un hotspot IPv6 (§4).
+- Fermeture de la session avec la centrale quand l'app iPhone passe en arrière-plan (décision du 13/12 : pas avant la démo).
+- Connexion d'un vrai iPhone sur un hotspot qui ne donne que de l'IPv6 (§4).
 
 ## 12. Historique des versions
 
@@ -274,3 +282,4 @@ Rapports : `docs/securite/redteam/`. Tests : `CryptoCasLimitesTests` et `Attaque
 |---|---|---|
 | 1 | 10/12/2026 | Version initiale (#101), relue par Onur |
 | 1.1 | 11/12/2026 | Passage en « [Dans le code] » des §3, §4, §7 (plafond), §8 (`critique`) et §9 après #102 à #105 ; constat CLAT et mode local (§4) ; `0x03` accepté canal verrouillé et reconnexion directe en `0x05` (§5) ; expiration du QR à 600 s (§6) ; statuts de RT4-F1, F2 et F4 (§10) ; décisions pour la PR D (§9) |
+| 1.2 | 14/12/2026 | Connexion d'un vrai iPhone en IPv4 testée (§4) ; traitement des trames, éviction et mode local passés en « [Dans le code] » (#108, §5, §9) ; clé d'identité de l'iPhone en mémoire seulement (#123, §6) ; comportement de l'iPhone face à l'inactivité et aux fermetures (#129, #132, §9) ; RT3-F7 (§10) ; simulateur retiré du §11 |

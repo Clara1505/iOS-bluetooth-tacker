@@ -2,7 +2,9 @@
 
 > **Mise à jour du 26/11 (PM-11)** : le projet passe à Xcode 16.2 et iOS 15 minimum, et tout se compile sur le MacBook Air de Clara. Les Macs prêtés ne servent plus : « Mac prêté » désigne ici le Mac qui héberge la centrale (désormais celui de Clara), dont les règles « sans état persistant » restent inchangées. Sur iPhone, « Face ID » se lit « biométrie (Face ID ou Touch ID) » et le mode `faceID` devient `biometrie` dans le code (valeur stockée inchangée). Voir `CLAUDE.md` §5 et §6.
 
-> **Statut : brouillon du STRIDE (SEC-1).**
+> **Mise à jour du 14/12 (Aïda)** : RR10 ajouté, H1 et RR2 complétés, E1 et I3 testés sur l'iPhone, décisions des 13 et 14/12 (§11).
+
+> **Statut : SEC-2.**
 > Les notes de risque et les contre-mesures sont des **propositions**. Les choix crypto définitifs seront justifiés dans CHOIX_CRYPTO
 > Règle de vérification (CLAUDE.md, section 5) : tout comportement non testé est marqué **[Hypothèse]**.
 
@@ -113,7 +115,7 @@ flowchart LR
 
 | ID | Hypothèse | Statut |
 |---|---|---|
-| H1 | iOS masque l'adresse matérielle et les identifiants vus par l'app peuvent changer entre deux balayages | **[Hypothèse]** à vérifier avec l'AirTag (ARCH-6) |
+| H1 | iOS masque l'adresse matérielle et les identifiants vus par l'app peuvent changer entre deux balayages | **[Hypothèse]** à vérifier avec l'AirTag (ARCH-6). Effet sur la liste de confiance (13/12) : un appareil enrôlé dont l'identifiant change peut redevenir inconnu au balayage suivant. Cet effet va dans le sens de la sécurité (une alerte en trop, jamais une alerte en moins). Pour la démo : enrôler un appareil testé la veille. Non testé avec un traceur réel |
 | H2 | Les annonces d'un traceur Find My sont reconnaissables par l'app | **[Hypothèse]** à vérifier avec l'AirTag (ARCH-6) |
 | H3 | La Secure Enclave et le Keychain de l'iPhone sont fiables (iPhone non jailbreaké) | Hypothèse de confiance assumée. **Affaiblie le 26/11 (PM-11)** : l'iPhone 7 (iOS 15.8.7) est ancien ; l'existence de failles connues sur sa puce n'est pas vérifiée ici (hypothèse à vérifier par Aida), voir RR9 |
 | H4 | L'utilisateur compare réellement l'empreinte affichée lors de l'appairage | Hypothèse sur l'utilisateur, à faciliter par l'interface |
@@ -156,7 +158,7 @@ Statut : `Ouvert`, `En cours`, `Couvert` (contre-mesure implémentée **et test�
 |---|---|---|---|---|---|---|---|---|---|---|
 | I1 | Interception du trafic iPhone ↔ Mac | M2 | A6, A7, A8 | 3 | 2 | Élevé | Protocole maison avec CryptoKit (décision du 23/11) : ECDH P-256 éphémère authentifié, HKDF-SHA256 avec sel et `info` fixés et documentés, AES-GCM avec nonces générés par CryptoKit (jamais fixes) ; confidentialité persistante | MAC-3 | Capture réseau : aucun contenu en clair | Ouvert |
 | I2 | Positions ou identifiants dans les logs | M5, M6 | A7, A8 | 2 | 2 | Moyen | Aucun `print` de données sensibles ; vérifié en relecture de PR | TRU-4 | Revue de code et lecture de la console pendant un balayage | Ouvert |
-| I3 | Fuite par l'aperçu multitâche ou le presse-papiers | M4 | A2, A7 | 2 | 1 | Faible | Aperçu masqué en arrière-plan ; presse-papiers local avec expiration | TRU-4 | Passage en arrière-plan : écran masqué | Ouvert |
+| I3 | Fuite par l'aperçu multitâche ou le presse-papiers | M4 | A2, A7 | 2 | 1 | Faible | Aperçu masqué en arrière-plan ; presse-papiers local avec expiration | TRU-4 | Passage en arrière-plan : écran masqué | Couvert pour l'aperçu : écran masqué, feuilles comprises (#134, faille RT3-F11 corrigée), testé sur l'iPhone 7 le 14/12. Presse-papiers : non testé |
 | I4 | Historique, clés ou sessions laissés sur le Mac prêté | M5 | A5, A6 | 3 | 2 | Élevé | Centrale sur Mac prêté sans état persistant (décision du 23/11) ; purge de l'historique et des clés en fin de séance ; déconnexion Apple et GitHub | MAC-7, PM-9 | Vérifier après purge qu'aucune donnée ne reste | Ouvert |
 | I5 | Conservation excessive des identifiants (RGPD) | M5, M6 | A8 | 2 | 2 | Moyen | HMAC-SHA256 des identifiants avec clé secrète stable en Keychain « ThisDeviceOnly » ; purge glissante 72 h après la collecte (décisions du 23/11) | TRU-6, SEC-10 | Donnée de plus de 72 h : supprimée ; nouvelle clé au premier lancement après installation | Ouvert |
 | I6 | Lecture des fichiers de l'app quand l'iPhone est verrouillé | M4 | A2, A7 | 1 | 2 | Faible | Protection des fichiers « Complete » | TRU-4 | Vérifier l'attribut de protection des fichiers | Ouvert |
@@ -176,7 +178,7 @@ Statut : `Ouvert`, `En cours`, `Couvert` (contre-mesure implémentée **et test�
 
 | ID | Menace | Acteur | Cible | P | Im | Niv | Contre-mesure proposée | Backlog | Test prévu | Statut |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E1 | Contourner la biométrie (Face ID ou Touch ID) pour modifier la liste de confiance, notamment un proche qui connaît le code de l'iPhone | M4 | A2 | 2 | 3 | Élevé | Biométrie (Face ID ou Touch ID) avec repli sur le code de l'iPhone, imposé par la Secure Enclave (`userPresence`) et non par une condition dans le code (MASTG-TEST-0266) ; risque résiduel RR6 accepté (décisions du 23/11) | TRU-3 | Annuler l'authentification : modification impossible (à tester avec Touch ID sur l'iPhone 7 et Face ID sur l'iPhone 11 Pro Max : **hypothèse non testée**) ; biométrie échouée puis code correct : modification autorisée | Ouvert (RR6) |
+| E1 | Contourner la biométrie (Face ID ou Touch ID) pour modifier la liste de confiance, notamment un proche qui connaît le code de l'iPhone | M4 | A2 | 2 | 3 | Élevé | Biométrie (Face ID ou Touch ID) avec repli sur le code de l'iPhone, imposé par la Secure Enclave (`userPresence`) et non par une condition dans le code (MASTG-TEST-0266) ; risque résiduel RR6 accepté (décisions du 23/11) | TRU-3 | Annuler l'authentification : modification impossible (à tester avec Touch ID sur l'iPhone 7 et Face ID sur l'iPhone 11 Pro Max : **hypothèse non testée**) ; biométrie échouée puis code correct : modification autorisée | Couvert : annulation testée avec Touch ID (iPhone 7, 13/12) et Face ID (autre iPhone, 14/12) ; risque résiduel RR6 accepté |
 | E2 | Un appareil non appairé obtient le statut de pair de confiance auprès du Mac | M2 | A5, A6 | 1 | 3 | Moyen | Appairage uniquement par QR code ; tout autre pair est rejeté | MAC-2, MAC-6 | Connexion d'un client non appairé : rejet | Ouvert |
 | E3 | Accès aux comptes ou secrets de l'équipe via le Mac prêté | M5 | Dépôt, comptes | 2 | 3 | Élevé | Déconnexion systématique ; aucun secret, certificat ni profil dans le dépôt | PM-9, PM-1 | Checklist de fin de séance | Ouvert |
 
@@ -197,6 +199,7 @@ Statut : `Ouvert`, `En cours`, `Couvert` (contre-mesure implémentée **et test�
   Conséquence du choix « balayage à la demande ».
 - **RR2** : si les identifiants changent entre balayages (H1), la comparaison entre balayages
   et la liste de confiance peuvent être moins fiables. À mesurer avec l'AirTag.
+  Voir H1 : la reconnaissance d'un appareil enrôlé n'est pas garantie d'un balayage à l'autre.
 - **RR3** : un iPhone jailbreaké ou compromis sort du modèle (H3).
 - **RR4** : l'appairage repose sur la vigilance de l'utilisateur lors de la comparaison
   d'empreinte (H4).
@@ -210,6 +213,11 @@ Statut : `Ouvert`, `En cours`, `Couvert` (contre-mesure implémentée **et test�
 - **RR9** (ajouté le 26/11, PM-11) : l'app tourne sur un iPhone ancien (iPhone 7, iOS 15.8.7) qui ne reçoit plus de
   mises à jour majeures. Les protections de la Secure Enclave et du Keychain (H3) y sont moins sûres que sur un iPhone récent.
   Risque accepté pour la démo, à documenter à l'oral ; **à évaluer par Aida** (hypothèse non vérifiée).
+- **RR10** (ajouté le 13/12, décision d'Aïda) : la liste de confiance accepte n'importe quel appareil inconnu que
+  l'utilisateur désigne (« C'est le mien »), y compris un traceur qu'un tiers aurait glissé dans ses affaires.
+  L'application ne peut pas prouver qu'un appareil appartient à l'utilisateur. Contre-mesures : authentification
+  (biométrie ou code, imposée par la Secure Enclave), avertissement affiché à l'enrôlement (« N'ajoutez que vos propres
+  appareils »), historique des modifications (R2). Lié à E1 et RR6. Risque accepté pour le MVP (rapport RT-3, RT3-F9).
 - **RR7** : le canal iPhone ↔ Mac est un protocole conçu par l'équipe à partir de primitives
   CryptoKit ; il n'a pas l'éprouvé d'un protocole standard comme TLS. Compensé par une
   documentation étape par étape et les tests QA-3.
@@ -246,6 +254,19 @@ Statut : `Ouvert`, `En cours`, `Couvert` (contre-mesure implémentée **et test�
 | Intégrité de la liste de confiance | Solution B : signature par une clé Secure Enclave dédiée, `userPresence`, numéro de version | T3, E1, RR8 |
 | Canal | Une clé dérivée par sens | T1, I1 |
 | Premier lancement après installation | Suppression de tous les éléments du Keychain, liste vide | T3, I5 |
+
+### Prises les 13 et 14/12 (Aïda)
+
+| Point | Décision | Menaces liées |
+|---|---|---|
+| Plafond d'alertes envoyées par contrôle | 20, les plus graves d'abord ; les alertes « info » sont aussi envoyées | D2 |
+| Mode d'authentification écrit dans l'historique de la liste | « authentifié (biométrie ou code) » : on n'écrit pas une méthode que iOS ne donne pas | R2 |
+| Position | Jamais envoyée à la centrale | I5 (A7) |
+| Session avec la centrale à la mise en arrière-plan | Gardée pour la démo (un écran qui se verrouille ferait perdre l'appairage) ; fermeture en arrière-plan à faire après la démo | A4 |
+| Rejeu d'un échange de clés valide (RT4-F3) | Non corrigé avant la démo : faille connue, documentée et testée (`withKnownIssue`) ; correction après (confirmation de clé) | T2, D2 |
+| Révocation du QR sans fermeture de la connexion (RT3-F7) | Correction après la démo ; ne permet ni de lire ni de falsifier une alerte | D4, E2 |
+| Clé HMAC pour l'envoi à la centrale | Après la démo : clé séparée dérivée par HKDF avec un libellé dédié (aujourd'hui, la même clé sert à la liste et à l'envoi) | I5 |
+| Console Xcode | Lancer l'app depuis l'écran d'accueil, ne pas projeter Xcode | I2 |
 
 ### En attente
 
