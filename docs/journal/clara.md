@@ -1266,3 +1266,15 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 10:19
 - **Auteur** : Clara
 - **Prompt** : ROB 1 ok, LIA 15 ok, ROB 2 ok, ROB 3 ok, ROB 4 ok sur l'iPhone, sur le Mac j'ai toujours le code court d'affiché, ROB 5 si c'est tentative d'appairage avec une centrale arrêtée ça ne fonctionne pas, et si je l'arrête pendant un contrôle, j'ai un message : connexion perdue, ROB 7 et 8 ok, voilà la console Xcode [console collée, omise]. J'ai remarqué deux bugs : quand on génère un QR avant de démarrer la centrale il n'est plus valable après le démarrage, sauf qu'il ne se supprime pas de l'écran donc ça peut être confusant ; pareil en cas de révocation de la connexion, sur l'autre appareil ça ne se déconnecte pas automatiquement
+---
+- **Date et heure** : 2026-12-14 10:30
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et montre-moi le texte de la PR
+---
+- **Date et heure** : 2026-12-14 10:30
+- **Auteur** : Clara
+- **Prompt** : oui, ouvre la PR
+---
+- **Date et heure** : 2026-12-14 10:31
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et ajoute les entrées de journal
