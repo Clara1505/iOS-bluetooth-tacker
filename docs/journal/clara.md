@@ -1420,3 +1420,43 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 14:25
 - **Auteur** : Clara
 - **Prompt** : ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 14:26
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 14:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et ouvre la PR
+---
+- **Date et heure** : 2026-12-14 14:29
+- **Auteur** : Clara
+- **Prompt** : Aida m'a répondu ça : (réponse d'Aida collée : relectures de #133 et #134 faites, RT3-F7 et RT4-F3 laissés après la démo, PR de documentation en cours, demande du fichier textestride.md ; contenu collé omis)
+---
+- **Date et heure** : 2026-12-14 14:30
+- **Auteur** : Clara
+- **Prompt** : oui, fais la petite PR pour les statuts
+---
+- **Date et heure** : 2026-12-14 14:35
+- **Auteur** : Clara
+- **Prompt** : Avant, fais un point sur la partie red team
+---
+- **Date et heure** : 2026-12-14 14:37
+- **Auteur** : Clara
+- **Prompt** : Face ID a été testé sur un iPhone 11 Pro Max sous iOS 17 (je ne sais plus quelle version exactement), il faut que je réalise l'audit (de préférence avant demain)...
+---
+- **Date et heure** : 2026-12-14 14:41
+- **Auteur** : Clara
+- **Prompt** : ça ne sert à rien, je n'ai pas accès au code d'un autre groupe et je n'ai plus le temps
+---
+- **Date et heure** : 2026-12-14 14:42
+- **Auteur** : Clara
+- **Prompt** : précise que l'absence d'audit vient d'un manque de temps
+---
+- **Date et heure** : 2026-12-14 14:42
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description, et poste les commentaires
+---
+- **Date et heure** : 2026-12-14 14:45
+- **Auteur** : Clara
+- **Prompt** : Laisse tomber le message à l'équipe, prépare les entrées pour le journal. Tu me confirmes que hormis les choses à faire ce soir, je n'ai plus rien à faire avant la démo ? Fais-moi un point complet
