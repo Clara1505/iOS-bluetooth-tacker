@@ -14,6 +14,9 @@ struct EnrolementVue: View {
         _vueModele = StateObject(wrappedValue: vueModele)
     }
 
+    /// Délai avant la fermeture automatique de l'écran, une fois l'appareil ajouté (le message reste lisible un instant).
+    private static let delaiFermetureSecondes: TimeInterval = 1.2
+
     var body: some View {
         Form {
             Section {
@@ -27,6 +30,10 @@ struct EnrolementVue: View {
 
             Section {
                 Button("Ajouter à ma liste") {
+                    // Ferme le clavier : sinon il cache le message (erreur ou « Appareil ajouté ») affiché sous le formulaire.
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+                    )
                     vueModele.enroler(appareil)
                 }
             }
@@ -79,6 +86,14 @@ struct EnrolementVue: View {
             }
         }
         .navigationTitle("Nouvel appareil")
+        // Appareil ajouté : l'écran se ferme tout seul après un court instant (le bouton « Fermer » reste disponible).
+        .onChange(of: vueModele.etat) { nouvelEtat in
+            guard nouvelEtat == .termine else { return }
+            Task { @MainActor in
+                try? await Attente.dormir(secondes: Self.delaiFermetureSecondes)
+                fermer()
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Annuler") { fermer() }

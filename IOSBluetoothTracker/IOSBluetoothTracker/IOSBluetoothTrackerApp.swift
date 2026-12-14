@@ -16,6 +16,8 @@ struct IOSBluetoothTrackerApp: App {
     private let servicePosition = ServicePositionCoreLocation()
     /// Liaison avec la centrale Mac : appairage par QR code, envoi des alertes d'un contrôle. Rien n'est enregistré.
     @StateObject private var liaison = LiaisonCentraleVueModele()
+    /// Fenêtre blanche posée quand l'app quitte le premier plan : couvre aussi les feuilles (TRU-4, menace I3).
+    @StateObject private var masquage = MasquageApp()
 
     var body: some Scene {
         WindowGroup {
@@ -27,6 +29,12 @@ struct IOSBluetoothTrackerApp: App {
                 listeDeConfiance: services
             )
                 .masquerApercuMultitache()
+                .onAppear { masquage.fenetre.demarrer() }
         }
     }
+}
+
+/// Porte la `FenetreMasquage` de l'app (un `StateObject` garde la même instance pendant toute la vie de l'app).
+final class MasquageApp: ObservableObject {
+    let fenetre = FenetreMasquage()
 }
