@@ -14,6 +14,7 @@ protocol SessionVersCentrale: AnyObject {
     func appairer() async throws -> String
     func ouvrirCanal() async throws
     func envoyerAlerte(_ alerte: Alerte) async throws
+    func rafraichirCanalSiInactif() async throws
     func terminer()
 }
 
@@ -53,6 +54,10 @@ final class LiaisonCentraleVueModele: ObservableObject {
     @Published private(set) var dernierEnvoi: String?
     /// Vrai pendant l'envoi des alertes d'un contrôle.
     @Published private(set) var envoiEnCours = false
+    /// Message affiché sous le code court quand la confirmation a échoué mais que l'appairage est conservé, ou `nil`.
+    @Published private(set) var avisConfirmation: String?
+    /// Dernier code court affiché, gardé pour le rétablir si la confirmation échoue.
+    private var codeCourtCourant: String?
 
     private let fabriqueSession: @MainActor (ChargeUtileQRAppairage) -> SessionVersCentrale
     private let ecart: TimeInterval
@@ -108,6 +113,8 @@ final class LiaisonCentraleVueModele: ObservableObject {
         do {
             let code = try await nouvelle.appairer()
             guard session === nouvelle else { return } // annulé pendant l'attente
+            codeCourtCourant = code
+            avisConfirmation = nil
             etat = .attenteConfirmation(code: code)
         } catch {
             guard session === nouvelle else { return }
@@ -118,14 +125,23 @@ final class LiaisonCentraleVueModele: ObservableObject {
     /// L'utilisateur a comparé les codes et **confirmé sur le Mac** : ouvre le canal chiffré (nouvelle connexion).
     func confirmerSurLeMac() async {
         guard case .attenteConfirmation = etat, let courante = session else { return }
+        let code = codeCourtCourant
         etat = .ouvertureCanal
         do {
             try await courante.ouvrirCanal()
             guard session === courante else { return }
+            avisConfirmation = nil
             etat = .connectee
         } catch {
             guard session === courante else { return }
-            echecAppairage(error)
+            // Confirmation touchée trop tôt, ou connexion coupée : la centrale attend toujours la confirmation, et
+            // l'appairage est conservé. On revient au code court pour réessayer, sans refaire le QR code.
+            if case ErreurSessionCentrale.transport = error, let code {
+                avisConfirmation = Self.message(pour: error) + " Confirmez sur le Mac, puis touchez « Réessayer »."
+                etat = .attenteConfirmation(code: code)
+            } else {
+                echecAppairage(error)
+            }
         }
     }
 
@@ -170,6 +186,13 @@ final class LiaisonCentraleVueModele: ObservableObject {
         var envoyees = 0
         var dejaReconnecte = false
         var indice = 0
+        // La centrale coupe après 10 s sans trame : on rouvre le canal avant d'envoyer si nécessaire.
+        do {
+            try await courante.rafraichirCanalSiInactif()
+        } catch {
+            etat = .coupee(message: Self.message(pour: error))
+            return
+        }
         while indice < alertes.count {
             guard session === courante else { break } // liaison arrêtée pendant l'envoi
             do {
@@ -202,6 +225,8 @@ final class LiaisonCentraleVueModele: ObservableObject {
     // MARK: - Privé
 
     private func oublierSession() {
+        codeCourtCourant = nil
+        avisConfirmation = nil
         session?.terminer()
         session = nil
     }
