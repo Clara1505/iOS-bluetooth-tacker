@@ -102,7 +102,10 @@ struct BalayageVue: View {
         }
         .padding()
         .sheet(item: $feuille) { feuille in
+            // Une feuille est présentée par-dessus l'écran racine : le masquage de la racine ne la couvre pas (constaté sur
+            // l'iPhone 7, 14/12 : liste et écran lisibles dans le sélecteur d'apps). Chaque feuille se masque donc elle-même.
             contenu(de: feuille)
+                .masquerApercuMultitache()
         }
     }
 }

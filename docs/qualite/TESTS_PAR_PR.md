@@ -336,3 +336,20 @@ Aucun résultat de ce paragraphe n'est constaté : les attendus sont des hypoth�
 **Bugs constatés le 14/12** : (1) un QR généré **avant** le démarrage de la centrale reste affiché alors qu'il est inutilisable (port par défaut) ; (2) sur l'iPhone, une connexion fermée par la centrale (arrêt, révocation) n'était signalée qu'au prochain envoi. Corrigés dans la PR #132 (le premier correctif de la surveillance prenait la fermeture par inactivité de la centrale pour une panne : reproduit et corrigé le 14/12 avant tout test, voir le 2e commit de la PR) (branche `fix/MAC-8-etats-obsoletes`) (à tester : voir ROB-10 et ROB-11). Non corrigé : « Révoquer et régénérer QR » ne ferme pas la connexion réseau de la centrale (voir plus bas).
 
 **Limites connues.** ROB-5 dépend de la coupure à 10 s décrite dans `ServiceReceptionAlertes` : elle est couverte par des tests de la centrale, pas observée depuis l'iPhone. La réouverture du canal est testée avec une horloge simulée, pas avec 8 s réelles. Le message orange de ROB-2 apparaît pour toute erreur de **transport** à la confirmation (centrale coupée, injoignable, délai), pas seulement pour une confirmation trop tôt.
+
+## 17. TRU-4 : masquage de l'aperçu multitâche et fermeture de l'écran d'ajout (PR de correction, 14/12/2026)
+
+Constat de Clara (iPhone 7, iOS 15.8.7, 14/12) avant correction : le masquage ne couvrait que l'écran racine, **pas les feuilles** (faille I3 : liste de confiance et écrans d'enrôlement et de liaison lisibles dans le sélecteur d'apps). Correction : chaque feuille se masque elle-même (`masquerApercuMultitache()` sur le contenu de `.sheet`). Deuxième constat : l'écran « Nouvel appareil » ne se fermait pas après l'ajout ; il se ferme maintenant seul au bout de 1,2 s (le bouton « Fermer » reste). Les attendus après correction sont des hypothèses : build iOS réussi, rien n'a été vu sur l'iPhone.
+
+| ID | À faire | Attendu (hypothèse) | Résultat |
+|---|---|---|---|
+| TRU4-T1 | ⌘U sur l'iPhone 7, iPhone déverrouillé : `ProtectionDonneesTests` (4 tests) | Tous passent | OK (retour de Clara, 14/12) |
+| TRU4-T2 | Écran principal avec des résultats, Accueil, double appui sur Accueil | Vignette blanche | OK (retour de Clara, 14/12, avant correction) |
+| TRU4-T3 | « Mes appareils de confiance » ouvert, Accueil, double appui | Vignette blanche | **Échec avant correction** (retour de Clara, 14/12) : la liste est visible. À refaire après la correction |
+| TRU4-T4 | « Nouvel appareil » ouvert, puis « Centrale Mac » ouvert, Accueil, double appui | Vignette blanche | **Échec avant correction** (retour de Clara, 14/12) : l'écran est visible. À refaire après la correction |
+| TRU4-T5 | Appui long sur un nom ou un identifiant affiché | Pas de menu « Copier » | À faire |
+| TRU4-12 | Ajouter un appareil (nom valide, Touch ID) | « Appareil ajouté. » s'affiche, puis l'écran se ferme tout seul au bout d'environ 1 s ; « Fermer » fonctionne aussi | À faire |
+| TRU4-13 | Refus de l'authentification, nom invalide, doublon | L'écran **reste** ouvert avec le message d'erreur (il ne se ferme que sur « Appareil ajouté ») | À faire |
+
+**Limites.** Le masquage dépend de la phase de la scène (`ScenePhase`) vue depuis la feuille : hypothèse à confirmer par T3 et T4 après correction. Un écran système (invite Touch ID) n'est pas masqué par l'app. La fermeture automatique n'a pas de test automatique (comportement d'écran, vérifié seulement à la compilation).
+
