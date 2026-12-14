@@ -16,7 +16,7 @@
 
 ## 2. Résultat en bref
 
-11 défauts relevés (RT3-F1 à RT3-F11). **5 corrigés et fusionnés**, **1 corrigé en attente de fusion** (RT3-F11, #134), 1 atténué, 1 limite de la plateforme, 1 risque résiduel accepté par Aida, **1 ouvert** (RT3-F7) et **1 sans cause établie** (RT3-F10). Une faille de confidentialité a été constatée par Clara le 14/12 (RT3-F11 : feuilles lisibles dans le sélecteur d'apps) et corrigée ; aucune autre n'a été constatée **dans ce qui a été testé**, ce qui ne prouve pas leur absence (voir §4).
+11 défauts relevés (RT3-F1 à RT3-F11). **5 corrigés et fusionnés**, **1 corrigé et fusionné** (RT3-F11, #134), 1 atténué, 1 limite de la plateforme, 1 risque résiduel accepté par Aida, **1 ouvert** (RT3-F7) et **1 sans cause établie** (RT3-F10). Une faille de confidentialité a été constatée par Clara le 14/12 (RT3-F11 : feuilles lisibles dans le sélecteur d'apps) et corrigée ; aucune autre n'a été constatée **dans ce qui a été testé**, ce qui ne prouve pas leur absence (voir §4).
 
 ## 3. Failles et défauts
 
@@ -28,11 +28,11 @@
 | RT3-F4 | Une alerte pouvait être perdue **sans erreur** si la centrale avait déjà coupé la connexion (délai d'inactivité de 10 s) | D4 | Moyen | Revue d'Aida de #126, 13/12 | **Corrigée** (#129) : le canal est rouvert avant l'envoi s'il date de plus de 8 s. Testé : ROB-5 |
 | RT3-F5 | QR généré avant le démarrage de la centrale affiché mais inutilisable ; connexion fermée par la centrale non signalée à l'iPhone | D4 | Faible | Tests de Clara (ROB), 14/12 | **Corrigée** (#132). Le premier correctif avait introduit une **régression** (la fermeture normale par inactivité passait pour une panne et l'envoi était sauté), reproduite contre la vraie centrale et corrigée avant tout test sur l'iPhone. Testé : ROB-10, ROB-11 |
 | RT3-F6 | Confirmation touchée avant le Mac : l'appairage était perdu, il fallait régénérer le QR | D4 (disponibilité) | Faible | Revue d'Aida de #126 | **Corrigée** (#129) : bouton « Réessayer ». Testé : ROB-2, ROB-3 |
-| RT3-F7 | « Révoquer et régénérer QR » ne ferme pas la connexion réseau de la centrale (le service d'écoute n'a pas de fonction pour cela). L'iPhone ne s'en aperçoit qu'à l'envoi suivant ; **hypothèse non testée** : la première alerte envoyée après une révocation peut être perdue sans erreur visible | D4, E2 | Moyen (estimation) | Revue du code, 14/12 | **Ouverte**. Signalée à Aida (#132), correction **après la démo**, à décider par elle |
+| RT3-F7 | « Révoquer et régénérer QR » ne ferme pas la connexion réseau de la centrale (le service d'écoute n'a pas de fonction pour cela). L'iPhone ne s'en aperçoit qu'à l'envoi suivant ; **hypothèse non testée** : la première alerte envoyée après une révocation peut être perdue sans erreur visible | D4, E2 | Moyen (estimation) | Revue du code, 14/12 | **Ouverte**. Signalée à Aida (#132), correction **après la démo**, à décider par elle **Aida (14/12) : validé de la laisser après la démo** : elle ne permet ni de lire ni de falsifier une alerte, c'est une panne de disponibilité documentée. |
 | RT3-F8 | La console Xcode montre l'adresse et le port de la centrale (lignes `[connection]` écrites par iOS) | I2 | Faible | LIA-12, ROB-9 | **Limite de la plateforme**, pas notre code (aucun `print`, `NSLog` ni `os_log`, contrôle du 13/12). Parade : lancer l'app depuis l'écran d'accueil et ne pas projeter Xcode. **Hypothèse non testée** : pas de ces lignes hors lancement Debug |
 | RT3-F9 | N'importe quel appareil inconnu peut être enrôlé, y compris un traceur glissé par un tiers ; un proche qui connaît le code de l'iPhone peut aussi enrôler | S3, E1, R2 | Moyen | Scénarios RT2-23, RT2-24 | **Risque résiduel accepté par Aida** (RR10, RR6) : protégé par l'authentification, l'avertissement affiché (« N'ajoutez que vos propres appareils ») et l'historique |
-| RT3-F11 | Aperçu multitâche : les feuilles ouvertes (liste de confiance, « Nouvel appareil », liaison avec la centrale) restaient **lisibles** dans le sélecteur d'apps ; seule la racine était masquée | I3 | Moyen (estimation) | Test TRU-4 de Clara (T3, T4), iPhone 7, 14/12 | **Corrigée dans #134, en attente de fusion** : fenêtre blanche posée au passage en arrière-plan. Une première correction (`ScenePhase` sur la feuille) a **échoué** au test de Clara ; la seconde est **confirmée OK sur l'iPhone 7** (T3, T4). Confirmée aussi sur un iPhone avec Face ID (modèle non consigné) |
-| RT3-F10 | Un QR de plus de 10 minutes donne « Centrale injoignable » sur l'iPhone, au lieu du message « connexion coupée » attendu | D4 | Faible | LIA-10, 14/12 | **Cause non établie**. Le Mac n'était pas en veille ; hypothèses non testées : adresse ou port changé, centrale redémarrée. **Retest de Clara le 14/12 : même message** (« Centrale injoignable »). Décision de Clara : on le laisse en l'état, non corrigé et non expliqué. Le QR est bien refusé et rien n'est envoyé : effet de sécurité correct, message trompeur |
+| RT3-F11 | Aperçu multitâche : les feuilles ouvertes (liste de confiance, « Nouvel appareil », liaison avec la centrale) restaient **lisibles** dans le sélecteur d'apps ; seule la racine était masquée | I3 | Moyen (estimation) | Test TRU-4 de Clara (T3, T4), iPhone 7, 14/12 | **Corrigée dans #134, fusionnée le 14/12** : fenêtre blanche posée au passage en arrière-plan. Une première correction (`ScenePhase` sur la feuille) a **échoué** au test de Clara ; la seconde est **confirmée OK sur l'iPhone 7** (T3, T4). Confirmée aussi sur un iPhone avec Face ID (modèle non consigné) |
+| RT3-F10 | Un QR de plus de 10 minutes donne « Centrale injoignable » sur l'iPhone, au lieu du message « connexion coupée » attendu | D4 | Faible | LIA-10, 14/12 | **Cause non établie**. Le Mac n'était pas en veille ; hypothèses non testées : adresse ou port changé, centrale redémarrée. **Retest de Clara le 14/12 : même message** (« Centrale injoignable »). Décision de Clara : on le laisse en l'état, non corrigé et non expliqué. Le QR est bien refusé et rien n'est envoyé : effet de sécurité correct, message trompeur **Précision d'Aida (14/12)** : le message vient d'un **échec de connexion TCP**, pas de l'expiration du QR. C'est cohérent avec la lecture du code (`connexionImpossible`) mais **n'explique pas pourquoi la connexion échoue** ; aucun test ne la confirme. |
 
 ## 4. Scénarios de RT-2 et ce qui est établi
 
@@ -59,8 +59,15 @@
 - Les gravités sont des estimations.
 - Rapport écrit avec l'aide de Claude à partir des résultats consignés dans la fiche de tests ; chaque affirmation renvoie à un test ou à une revue de code, à vérifier avant la soutenance.
 
-## 6. Suivi
+## 6. Relecture d'Aida (14/12/2026)
 
-- Corrections : #119 (F1), #128 (F2), #129 (F3, F4, F6), #132 (F5), #134 (F11, en attente de fusion). Ouvert : F7 (après la démo, décision d'Aida), F10 (retesté le 14/12, même message, laissé en l'état).
+D'après le message d'Aida relayé par Clara le 14/12 (ses commentaires de relecture ne sont **pas visibles** sur GitHub au moment de cette mise à jour : à retrouver pour l'historique de revues) :
+- **#133** relue : **gravités validées**, RT3-F10 complété (voir la ligne RT3-F10).
+- **#134** relue (I3) : OK pour fusion ; RT3-F11 est corrigée et fusionnée.
+- **RT3-F7 et RT4-F3 restent après la démo** : aucune ne permet de lire ou de falsifier une alerte, ce sont des pannes de disponibilité (RT3-F7) et un rejeu documenté et testé (`withKnownIssue`, RT4-F3), décision d'Aida.
+
+## 7. Suivi
+
+- Corrections : #119 (F1), #128 (F2), #129 (F3, F4, F6), #132 (F5), #134 (F11, fusionnée le 14/12). Ouvert : F7 (après la démo, décision d'Aida), F10 (retesté le 14/12, même message, laissé en l'état).
 - Liens : `RT-2-scenarios-attaque.md`, `RT-4-F1` à `RT-4-F4`, `STRIDE.md` (RR6, RR9, RR10 à insérer), fiche `TESTS_PAR_PR.md`.
 - Issue : #55 (RT-3).
