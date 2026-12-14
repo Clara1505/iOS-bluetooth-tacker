@@ -114,6 +114,19 @@ struct MigrationIOS15Tests {
         #expect(String(decoding: donnees, as: UTF8.self) == "\"code\"")
     }
 
+    @Test("Le mode « authentifie » est sérialisé tel quel et les anciennes valeurs restent lisibles")
+    func modeAuthentifie() throws {
+        let donnees = try JSONEncoder().encode(ModeAuthentification.authentifie)
+        #expect(String(decoding: donnees, as: UTF8.self) == "\"authentifie\"")
+        #expect(try JSONDecoder().decode(ModeAuthentification.self, from: donnees) == .authentifie)
+        #expect(ModeAuthentification.authentifie.libelle == "authentifié (biométrie ou code)")
+    }
+
+    @Test("Le mode écrit par défaut ne prétend pas connaître la méthode utilisée")
+    func modeParDefaut() {
+        #expect(DetecteurModeAuthentification.courant() == .authentifie)
+    }
+
     @Test("Une valeur inconnue est refusée au décodage")
     func valeurInconnueRefusee() {
         let donnees = Data("\"empreinte\"".utf8)

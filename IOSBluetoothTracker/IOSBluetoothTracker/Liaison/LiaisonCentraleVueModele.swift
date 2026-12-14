@@ -11,9 +11,14 @@ import Foundation
 @MainActor
 protocol SessionVersCentrale: AnyObject {
     var canalOuvert: Bool { get }
+    /// Vrai tant que la connexion existe et n'a pas été coupée par la centrale ou le réseau.
+    var estConnectee: Bool { get }
+    /// Secondes depuis la dernière trame envoyée à la centrale (`nil` sans canal) : sert à reconnaître une fermeture normale.
+    var secondesDepuisDerniereTrame: TimeInterval? { get }
     func appairer() async throws -> String
     func ouvrirCanal() async throws
     func envoyerAlerte(_ alerte: Alerte) async throws
+    func rafraichirCanalSiInactif() async throws
     func terminer()
 }
 
@@ -53,22 +58,31 @@ final class LiaisonCentraleVueModele: ObservableObject {
     @Published private(set) var dernierEnvoi: String?
     /// Vrai pendant l'envoi des alertes d'un contrôle.
     @Published private(set) var envoiEnCours = false
+    /// Message affiché sous le code court quand la confirmation a échoué mais que l'appairage est conservé, ou `nil`.
+    @Published private(set) var avisConfirmation: String?
+    /// Dernier code court affiché, gardé pour le rétablir si la confirmation échoue.
+    private var codeCourtCourant: String?
 
     private let fabriqueSession: @MainActor (ChargeUtileQRAppairage) -> SessionVersCentrale
     private let ecart: TimeInterval
+    private let intervalleSurveillance: TimeInterval
     private var session: SessionVersCentrale?
+    private var surveillance: Task<Void, Never>?
 
     /// - Parameters:
     ///   - fabriqueSession: crée la session pour la centrale décrite par le QR (la vraie en production).
     ///   - ecart: écart entre deux alertes, en secondes (0 dans les tests).
+    ///   - intervalleSurveillance: délai entre deux vérifications de la connexion, en secondes.
     init(
         fabriqueSession: @escaping @MainActor (ChargeUtileQRAppairage) -> SessionVersCentrale = {
             SessionCentrale(charge: $0, identite: ServiceIdentiteIPhone())
         },
-        ecart: TimeInterval = LiaisonCentraleVueModele.ecartEntreAlertes
+        ecart: TimeInterval = LiaisonCentraleVueModele.ecartEntreAlertes,
+        intervalleSurveillance: TimeInterval = 1
     ) {
         self.fabriqueSession = fabriqueSession
         self.ecart = ecart
+        self.intervalleSurveillance = intervalleSurveillance
     }
 
     // MARK: - Appairage
@@ -108,6 +122,8 @@ final class LiaisonCentraleVueModele: ObservableObject {
         do {
             let code = try await nouvelle.appairer()
             guard session === nouvelle else { return } // annulé pendant l'attente
+            codeCourtCourant = code
+            avisConfirmation = nil
             etat = .attenteConfirmation(code: code)
         } catch {
             guard session === nouvelle else { return }
@@ -118,14 +134,24 @@ final class LiaisonCentraleVueModele: ObservableObject {
     /// L'utilisateur a comparé les codes et **confirmé sur le Mac** : ouvre le canal chiffré (nouvelle connexion).
     func confirmerSurLeMac() async {
         guard case .attenteConfirmation = etat, let courante = session else { return }
+        let code = codeCourtCourant
         etat = .ouvertureCanal
         do {
             try await courante.ouvrirCanal()
             guard session === courante else { return }
+            avisConfirmation = nil
             etat = .connectee
+            surveillerConnexion(courante)
         } catch {
             guard session === courante else { return }
-            echecAppairage(error)
+            // Confirmation touchée trop tôt, ou connexion coupée : la centrale attend toujours la confirmation, et
+            // l'appairage est conservé. On revient au code court pour réessayer, sans refaire le QR code.
+            if case ErreurSessionCentrale.transport = error, let code {
+                avisConfirmation = Self.message(pour: error) + " Confirmez sur le Mac, puis touchez « Réessayer »."
+                etat = .attenteConfirmation(code: code)
+            } else {
+                echecAppairage(error)
+            }
         }
     }
 
@@ -143,6 +169,7 @@ final class LiaisonCentraleVueModele: ObservableObject {
             try await courante.ouvrirCanal()
             guard session === courante else { return }
             etat = .connectee
+            surveillerConnexion(courante)
         } catch {
             guard session === courante else { return }
             etat = .coupee(message: Self.message(pour: error))
@@ -170,6 +197,13 @@ final class LiaisonCentraleVueModele: ObservableObject {
         var envoyees = 0
         var dejaReconnecte = false
         var indice = 0
+        // La centrale coupe après 10 s sans trame : on rouvre le canal avant d'envoyer si nécessaire.
+        do {
+            try await courante.rafraichirCanalSiInactif()
+        } catch {
+            etat = .coupee(message: Self.message(pour: error))
+            return
+        }
         while indice < alertes.count {
             guard session === courante else { break } // liaison arrêtée pendant l'envoi
             do {
@@ -201,7 +235,42 @@ final class LiaisonCentraleVueModele: ObservableObject {
 
     // MARK: - Privé
 
+    /// Surveille la connexion tant que la liaison est « connectée » : si la centrale la ferme (arrêt, révocation, réseau
+    /// perdu), l'écran passe en « connexion perdue » tout de suite, au lieu d'attendre le prochain envoi.
+    /// Pendant un envoi, la vérification est suspendue (une réouverture de canal rend la connexion fermée un instant).
+    private func surveillerConnexion(_ courante: SessionVersCentrale) {
+        surveillance?.cancel()
+        let intervalle = intervalleSurveillance
+        surveillance = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Attente.dormir(secondes: intervalle)
+                guard let self, !Task.isCancelled, self.session === courante, case .connectee = self.etat else { return }
+                if self.envoiEnCours { continue }
+                if !courante.estConnectee {
+                    // La centrale ferme toute connexion restée 10 s sans trame : ce n'est pas une panne. L'écran reste
+                    // « connecté » et le prochain envoi rouvre le canal (`rafraichirCanalSiInactif`). Une fermeture plus
+                    // tôt (arrêt de la centrale, réseau perdu) est, elle, signalée tout de suite.
+                    if let inactivite = courante.secondesDepuisDerniereTrame, inactivite >= Self.seuilFermetureNormaleSecondes {
+                        continue
+                    }
+                    self.etat = .coupee(message: Self.messageConnexionFermee)
+                    return
+                }
+            }
+        }
+    }
+
+    /// Inactivité à partir de laquelle une fermeture est considérée comme normale (la centrale ferme à 10 s) : 1 s de marge.
+    nonisolated static let seuilFermetureNormaleSecondes: TimeInterval = 9
+
+    /// Message quand la centrale a fermé la connexion sans qu'on ait rien envoyé.
+    static let messageConnexionFermee = "La centrale a fermé la connexion (arrêtée, appairage révoqué ou réseau perdu). Reconnectez-vous ; si cela échoue, refaites l'appairage avec un nouveau QR code."
+
     private func oublierSession() {
+        surveillance?.cancel()
+        surveillance = nil
+        codeCourtCourant = nil
+        avisConfirmation = nil
         session?.terminer()
         session = nil
     }

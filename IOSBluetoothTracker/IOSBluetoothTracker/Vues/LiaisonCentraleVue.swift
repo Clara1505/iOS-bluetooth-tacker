@@ -90,7 +90,14 @@ struct LiaisonCentraleVue: View {
             Text("S'ils sont identiques : confirmez d'abord sur le Mac, puis touchez le bouton ci-dessous.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Button("J'ai confirmé sur le Mac") { Task { await vueModele.confirmerSurLeMac() } }
+            if let avis = vueModele.avisConfirmation {
+                Text(avis)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+            Button(vueModele.avisConfirmation == nil ? "J'ai confirmé sur le Mac" : "Réessayer") {
+                Task { await vueModele.confirmerSurLeMac() }
+            }
                 .buttonStyle(.borderedProminent)
             Button("Les codes sont différents", role: .destructive) { vueModele.refuserLesCodes() }
 

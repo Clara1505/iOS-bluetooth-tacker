@@ -8,15 +8,13 @@ import LocalAuthentication
 
 /// Mode d'authentification à écrire dans l'historique de la liste (R2).
 ///
-/// **Limite connue** : la clé de signature de la liste est protégée par `.userPresence` (biométrie, avec repli sur le code
-/// de l'iPhone) ; iOS ne dit pas lequel des deux l'utilisateur a réellement utilisé. On enregistre donc la méthode
-/// **disponible** : `biometrie` si l'iPhone sait faire de la biométrie (Touch ID sur l'iPhone 7), `code` sinon.
+/// La clé de signature de la liste est protégée par `.userPresence` (biométrie, avec repli sur le code de l'iPhone) ;
+/// iOS ne dit pas lequel des deux l'utilisateur a réellement utilisé. Décision d'Aida (13/12) : on n'écrit pas une
+/// méthode qu'on ne connaît pas, mais seulement ce qu'on sait : « authentifié (biométrie ou code) ».
 enum DetecteurModeAuthentification {
-    /// - Returns: `.biometrie` si une biométrie est utilisable sur cet iPhone, sinon `.code`.
+    /// - Returns: toujours `.authentifie` (la méthode réellement utilisée est inconnue).
     static func courant() -> ModeAuthentification {
-        var erreur: NSError?
-        let possible = LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &erreur)
-        return possible ? .biometrie : .code
+        .authentifie
     }
 
     /// Dit si l'iPhone a un code de verrouillage. Sans code, la clé de la liste (`.userPresence`) ne peut pas être créée :

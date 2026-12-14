@@ -96,6 +96,70 @@ struct ContratVueModeleTests {
         guard case .erreur = liaison.etat else { Issue.record("état : \(liaison.etat)"); return }
         #expect(vm.alertesRecues.isEmpty)
     }
+
+    /// Régression (14/12) : la centrale ferme toute connexion restée sans trame (10 s en production, 0,5 s ici). Cette
+    /// fermeture normale ne doit PAS passer pour une panne : l'écran reste « connecté » et l'envoi suivant rouvre le canal.
+    @Test func laFermetureParInactiviteNEstPasUnePanne() async throws {
+        final class Horloge { var t = Date(timeIntervalSince1970: 9_000) }
+        let h = Horloge()
+        let vm = CentraleMacViewModel(
+            serviceReception: ServiceReceptionAlertes(delaiInactiviteSecondes: 0.5), fournisseurAdresseHote: { nil }
+        )
+        vm.demarrerCentrale()
+        var port: UInt16 = 0
+        for _ in 0..<250 { if case .enEcoute(let p) = vm.etatServeur { port = p; break }; try await Task.sleep(nanoseconds: 20_000_000) }
+        try #require(port != 0)
+        vm.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = vm.etatAppairage else { Issue.record("pas de QR"); return }
+
+        let liaison = LiaisonCentraleVueModele(
+            fabriqueSession: {
+                SessionCentrale(charge: $0, identite: ServiceIdentiteIPhone(fabrique: FabriqueMemoire()), maintenant: { h.t })
+            },
+            ecart: 0, intervalleSurveillance: 0.1
+        )
+        liaison.commencerScan()
+        await liaison.qrLu(try charge.encoderPourQRCode())
+        vm.confirmerAppairage()
+        await liaison.confirmerSurLeMac()
+        #expect(liaison.etat == .connectee)
+
+        h.t += 12 // la liaison est restée inactive plus longtemps que le délai de la centrale
+        try await Task.sleep(nanoseconds: 1_200_000_000) // la centrale ferme la connexion inactive
+        #expect(liaison.etat == .connectee, "Une fermeture par inactivité n'est pas une panne")
+
+        let alerte = Alerte(niveau: .alerte, idHache: Data(repeating: 9, count: 32), balayagesRefs: [UUID()])
+        await liaison.envoyer([alerte])
+        #expect(try await attendre { vm.alertesRecues.count == 1 })
+        #expect(liaison.etat == .connectee)
+        liaison.deconnecter()
+    }
+
+    /// Une fermeture **peu après** la dernière trame (arrêt de la centrale, réseau perdu) est bien signalée.
+    @Test func laCentraleArreteeEstSignaleeSansEnvoi() async throws {
+        let service = ServiceReceptionAlertes()
+        let vm = CentraleMacViewModel(serviceReception: service, fournisseurAdresseHote: { nil })
+        vm.demarrerCentrale()
+        var port: UInt16 = 0
+        for _ in 0..<250 { if case .enEcoute(let p) = vm.etatServeur { port = p; break }; try await Task.sleep(nanoseconds: 20_000_000) }
+        try #require(port != 0)
+        vm.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = vm.etatAppairage else { Issue.record("pas de QR"); return }
+
+        let liaison = LiaisonCentraleVueModele(
+            fabriqueSession: { SessionCentrale(charge: $0, identite: ServiceIdentiteIPhone(fabrique: FabriqueMemoire())) },
+            ecart: 0, intervalleSurveillance: 0.1
+        )
+        liaison.commencerScan()
+        await liaison.qrLu(try charge.encoderPourQRCode())
+        vm.confirmerAppairage()
+        await liaison.confirmerSurLeMac()
+        #expect(liaison.etat == .connectee)
+
+        vm.arreterCentrale() // la centrale se ferme tout de suite : la liaison le dit sans attendre un envoi
+        #expect(try await attendre { if case .coupee = liaison.etat { return true } else { return false } })
+        liaison.deconnecter()
+    }
 }
 
 /// Hachage de test sur 32 octets (le vrai hacheur HMAC est dans le Keychain de l'iPhone).
@@ -104,3 +168,4 @@ private struct SHA256Fictif {
         Data(SHA256.hash(data: withUnsafeBytes(of: identifiant.uuid) { Data($0) }))
     }
 }
+
