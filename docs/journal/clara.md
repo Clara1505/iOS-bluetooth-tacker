@@ -1460,3 +1460,51 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 14:45
 - **Auteur** : Clara
 - **Prompt** : Laisse tomber le message à l'équipe, prépare les entrées pour le journal. Tu me confirmes que hormis les choses à faire ce soir, je n'ai plus rien à faire avant la démo ? Fais-moi un point complet
+---
+- **Date et heure** : 2026-12-14 14:49
+- **Auteur** : Clara
+- **Prompt** : oui vas-y, je t'ai ajouté à la racine du projet un PDF contenant le diaporama de consigne du projet (tu ne dois jamais le pousser dans le dépôt), regarde en fonction de ça si toutes les consignes sont respectées
+---
+- **Date et heure** : 2026-12-14 14:52
+- **Auteur** : Clara
+- **Prompt** : le PDF est là : (chemin d'un dossier local de l'utilisateur, omis)
+---
+- **Date et heure** : 2026-12-14 14:58
+- **Auteur** : Clara
+- **Prompt** : j'ai libéré de la place, vas-y, nettoie ton dossier temporaire
+---
+- **Date et heure** : 2026-12-14 15:11
+- **Auteur** : Clara
+- **Prompt** : Pour l'audit, on lui expliquera par le manque de temps à cause de la régression de version, pour l'historique, tant pis, on lui expliquera que tout a bien été relu vu que c'est le cas, le journal des prompts sera ma dernière demande avant de terminer, pour le dossier sécurité, je vais le relire, Aida a ouvert la PR
+---
+- **Date et heure** : 2026-12-14 15:15
+- **Auteur** : Clara
+- **Prompt** : ajoute les entrées de journal, le merge du dossier sécurité est fait
+---
+- **Date et heure** : 2026-12-14 15:18
+- **Auteur** : Clara
+- **Prompt** : Non tu n'as pas compris, le journal des prompts complet sera ma dernière demande, en attendant on continue de travailler et d'ajouter au journal clara.md, et oui tu peux pousser et ouvrir la PR
+---
+- **Date et heure** : 2026-12-14 15:21
+- **Auteur** : Clara
+- **Prompt** : Je l'ai relu et mergé le dossier sécurité, je n'ai juste pas mis de commentaire. Il n'y a rien à adapter ? Plus que les derniers tests, la vidéo et un test de démo avant demain et on est bon ?
+---
+- **Date et heure** : 2026-12-14 15:23
+- **Auteur** : Clara
+- **Prompt** : oui, fais la PR pour les corrections de texte
+---
+- **Date et heure** : 2026-12-14 15:24
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et ouvre la PR
+---
+- **Date et heure** : 2026-12-14 15:26
+- **Auteur** : Clara
+- **Prompt** : ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 15:27
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 15:28
+- **Auteur** : Clara
+- **Prompt** : ajoute les entrées de journal
