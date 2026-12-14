@@ -13,6 +13,8 @@ protocol SessionVersCentrale: AnyObject {
     var canalOuvert: Bool { get }
     /// Vrai tant que la connexion existe et n'a pas été coupée par la centrale ou le réseau.
     var estConnectee: Bool { get }
+    /// Secondes depuis la dernière trame envoyée à la centrale (`nil` sans canal) : sert à reconnaître une fermeture normale.
+    var secondesDepuisDerniereTrame: TimeInterval? { get }
     func appairer() async throws -> String
     func ouvrirCanal() async throws
     func envoyerAlerte(_ alerte: Alerte) async throws
@@ -245,12 +247,21 @@ final class LiaisonCentraleVueModele: ObservableObject {
                 guard let self, !Task.isCancelled, self.session === courante, case .connectee = self.etat else { return }
                 if self.envoiEnCours { continue }
                 if !courante.estConnectee {
+                    // La centrale ferme toute connexion restée 10 s sans trame : ce n'est pas une panne. L'écran reste
+                    // « connecté » et le prochain envoi rouvre le canal (`rafraichirCanalSiInactif`). Une fermeture plus
+                    // tôt (arrêt de la centrale, réseau perdu) est, elle, signalée tout de suite.
+                    if let inactivite = courante.secondesDepuisDerniereTrame, inactivite >= Self.seuilFermetureNormaleSecondes {
+                        continue
+                    }
                     self.etat = .coupee(message: Self.messageConnexionFermee)
                     return
                 }
             }
         }
     }
+
+    /// Inactivité à partir de laquelle une fermeture est considérée comme normale (la centrale ferme à 10 s) : 1 s de marge.
+    nonisolated static let seuilFermetureNormaleSecondes: TimeInterval = 9
 
     /// Message quand la centrale a fermé la connexion sans qu'on ait rien envoyé.
     static let messageConnexionFermee = "La centrale a fermé la connexion (arrêtée, appairage révoqué ou réseau perdu). Reconnectez-vous ; si cela échoue, refaites l'appairage avec un nouveau QR code."
