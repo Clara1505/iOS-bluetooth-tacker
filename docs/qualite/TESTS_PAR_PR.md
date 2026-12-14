@@ -345,11 +345,12 @@ Constat de Clara (iPhone 7, iOS 15.8.7, 14/12) avant correction : le masquage ne
 |---|---|---|---|
 | TRU4-T1 | ⌘U sur l'iPhone 7, iPhone déverrouillé : `ProtectionDonneesTests` (4 tests) | Tous passent | OK (retour de Clara, 14/12) |
 | TRU4-T2 | Écran principal avec des résultats, Accueil, double appui sur Accueil | Vignette blanche | OK (retour de Clara, 14/12, avant correction) |
-| TRU4-T3 | « Mes appareils de confiance » ouvert, Accueil, double appui | Vignette blanche | **Échec avant correction** (retour de Clara, 14/12) : la liste est visible. À refaire après la correction |
-| TRU4-T4 | « Nouvel appareil » ouvert, puis « Centrale Mac » ouvert, Accueil, double appui | Vignette blanche | **Échec avant correction** (retour de Clara, 14/12) : l'écran est visible. À refaire après la correction |
-| TRU4-T5 | Appui long sur un nom ou un identifiant affiché | Pas de menu « Copier » | À faire |
-| TRU4-12 | Ajouter un appareil (nom valide, Touch ID) | « Appareil ajouté. » s'affiche, puis l'écran se ferme tout seul au bout d'environ 1 s ; « Fermer » fonctionne aussi | À faire |
-| TRU4-13 | Refus de l'authentification, nom invalide, doublon | L'écran **reste** ouvert avec le message d'erreur (il ne se ferme que sur « Appareil ajouté ») | À faire |
+| TRU4-T3 | « Mes appareils de confiance » ouvert, Accueil, double appui | Vignette blanche | **Échec** avec la 1re correction (`ScenePhase` sur la feuille), **OK** avec la fenêtre blanche `FenetreMasquage` (retour de Clara, 14/12, iPhone 7) |
+| TRU4-T4 | « Nouvel appareil » ouvert, puis « Centrale Mac » ouvert, Accueil, double appui | Vignette blanche | **Échec** avec la 1re correction, **OK** avec la fenêtre blanche (retour de Clara, 14/12, iPhone 7) |
+| TRU4-T5 | Appui long sur un nom ou un identifiant affiché | Pas de menu « Copier » | OK (retour de Clara, 14/12) |
+| TRU4-12 | Ajouter un appareil (nom valide, Touch ID) | « Appareil ajouté. » s'affiche, puis l'écran se ferme tout seul au bout d'environ 1 s ; « Fermer » fonctionne aussi | OK (retour de Clara, 14/12) |
+| TRU4-13 | Refus de l'authentification, nom invalide, doublon | L'écran **reste** ouvert avec le message d'erreur (il ne se ferme que sur « Appareil ajouté ») | OK (retour de Clara, 14/12). Défaut vu : le clavier restait ouvert et cachait le message ; corrigé (clavier fermé à l'appui sur « Ajouter »), **à revérifier** |
+| TRU4-14 | Mêmes tests sur un iPhone avec **Face ID** | Identiques à l'iPhone 7 (Touch ID) | OK (retour de Clara, 14/12) : « tout fonctionne ». Le modèle d'iPhone n'est pas consigné ; le détail des étapes refaites n'est pas précisé |
 
 **Deuxième tentative (14/12, après l'échec de la première correction).** Clara a constaté que T3 et T4 échouaient **encore** avec le masquage par `ScenePhase` posé sur chaque feuille : l'hypothèse « `ScenePhase` est mis à jour dans une feuille sur iOS 15 » était fausse ou insuffisante. Nouvelle correction : `FenetreMasquage`, une fenêtre UIKit blanche posée au niveau `alert + 1` au `willResignActive` et retirée au `didBecomeActive`, donc au-dessus de toutes les feuilles. Build iOS réussi ; **hypothèse non testée** : la fenêtre est posée avant la capture de l'aperçu. Le masquage par `ScenePhase` de la racine est conservé (T2 OK).
 

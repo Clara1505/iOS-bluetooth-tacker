@@ -30,6 +30,10 @@ struct EnrolementVue: View {
 
             Section {
                 Button("Ajouter à ma liste") {
+                    // Ferme le clavier : sinon il cache le message (erreur ou « Appareil ajouté ») affiché sous le formulaire.
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+                    )
                     vueModele.enroler(appareil)
                 }
             }
