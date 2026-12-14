@@ -9,7 +9,7 @@
 | Menaces STRIDE | T2 (rejeu), D2, E2 |
 | Composant | `ServiceCanalChiffreCrypto.etablirCanalDepuisMessageIPhone` (MAC-3, PR #91) |
 | Découverte | Revue d'Aida de MAC-3 (point 4), confirmée par un test unitaire QA-3 (`rejeuDUnAncienEchangeECDH`, PR #95, en `withKnownIssue`). **Pas reproduit sur un vrai flux TCP.** |
-| Statut | **Non corrigée, et exploitable depuis le branchement du flux TCP (#108)** : elle n'est plus « latente ». **Décision d'Aida (13/12/2026)** : faille connue, documentée et testée (`withKnownIssue`), correction après la démo (confirmation de clé). Pas reproduite sur un iPhone en réseau réel. |
+| Statut | **Non corrigée, et exploitable depuis le branchement du flux TCP (#108)** : elle n'est plus « latente ». **Décision d'Aida (13/12/2026)** : faille connue, documentée et testée (`withKnownIssue`), correction après la démo (confirmation de clé). Pas reproduite sur un iPhone en réseau réel. **Mise à jour du 14/12** : Aida valide de la laisser après la démo (message relayé par Clara) : ce n'est pas une faille de lecture ni de falsification d'une alerte. |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2, impact 2 : **Moyen** (estimation d'Aida, à confirmer) |
 
 ## Description
