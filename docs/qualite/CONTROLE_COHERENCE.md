@@ -18,7 +18,7 @@
 2. **`Info.plist` généré par Xcode** : les permissions sont dans `project.pbxproj` ; vérifier que les textes sont ceux de la dernière version.
 3. **Localisation** : l'app la demande ; la position n'est pas envoyée à la centrale (décision d'Aida, 13/12). Vérifier que le texte de permission n'en dit pas plus que le comportement.
 4. **Données réelles** : ce contrôle ne regarde pas le contenu des fichiers de données ni des captures. Avant le tag, relire à la main `docs/journal/*.md` et la fiche pour s'assurer qu'aucune adresse réelle, identifiant d'appareil ou clé n'y figure.
-5. **`CLAUDE.md` §6** dit « clé renouvelée à chaque purge », ce qu'Aida dit faux (clé stable, `CHOIX_CRYPTO.md` §3.4) : à corriger par l'équipe.
+5. **`CLAUDE.md` §6** disait « clé renouvelée à chaque purge », ce qu'Aida dit faux (clé stable, `CHOIX_CRYPTO.md` §3.4). **Corrigé le 14/12 par Aida (#137).**
 6. **`JOURNAL_PROMPTS.md`** : le regroupement des journaux (PM-6) n'est pas fait ; le fichier existe peut-être en non suivi sur le Mac de Clara, à ne pas commiter par erreur avant d'être relu.
 
 ## Ce que ce contrôle ne couvre pas
