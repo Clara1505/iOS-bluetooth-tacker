@@ -1250,3 +1250,19 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 22:52
 - **Auteur** : Clara
 - **Prompt** : prépare le texte pour STRIDE.md et ajoute les tests à la fiche
+---
+- **Date et heure** : 2026-12-14 07:33
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 07:35
+- **Auteur** : Clara
+- **Prompt** : 1. La PR est ouverte et Aida prévenue, pour le reste je le fais dans la journée, il n'y a plus de dev à faire ?
+---
+- **Date et heure** : 2026-12-14 09:59
+- **Auteur** : Clara
+- **Prompt** : Je viens de connecter l'iPhone à la centrale via le Wi-Fi de l'école, ça fonctionne très bien, donne-moi tous les autres tests que je dois effectuer aujourd'hui
+---
+- **Date et heure** : 2026-12-14 10:19
+- **Auteur** : Clara
+- **Prompt** : ROB 1 ok, LIA 15 ok, ROB 2 ok, ROB 3 ok, ROB 4 ok sur l'iPhone, sur le Mac j'ai toujours le code court d'affiché, ROB 5 si c'est tentative d'appairage avec une centrale arrêtée ça ne fonctionne pas, et si je l'arrête pendant un contrôle, j'ai un message : connexion perdue, ROB 7 et 8 ok, voilà la console Xcode [console collée, omise]. J'ai remarqué deux bugs : quand on génère un QR avant de démarrer la centrale il n'est plus valable après le démarrage, sauf qu'il ne se supprime pas de l'écran donc ça peut être confusant ; pareil en cas de révocation de la connexion, sur l'autre appareil ça ne se déconnecte pas automatiquement
