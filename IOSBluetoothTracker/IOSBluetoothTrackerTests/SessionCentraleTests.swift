@@ -154,7 +154,8 @@ struct SessionCentraleTests {
 
     /// Construit un Mac en mémoire et une session iPhone qui s'y connecte. `chargeModifiee` remplace la charge du QR.
     fileprivate func fabriquer(chargeModifiee: ((ChargeUtileQRAppairage) -> ChargeUtileQRAppairage)? = nil,
-                           erreurOuverture: ErreurClientCentrale? = nil) throws -> (Banc, ClientsSuivis) {
+                           erreurOuverture: ErreurClientCentrale? = nil,
+                           maintenant: @escaping () -> Date = { Date() }) throws -> (Banc, ClientsSuivis) {
         let mac = try MacEnMemoire()
         let identite = ServiceIdentiteIPhone(fabrique: FabriqueDeTest())
         let suivis = ClientsSuivis()
@@ -167,7 +168,8 @@ struct SessionCentraleTests {
                 client.erreurOuverture = erreurOuverture
                 suivis.clients.append(client)
                 return client
-            }
+            },
+            maintenant: maintenant
         )
         return (Banc(mac: mac, session: session, identite: identite, derniersClients: { suivis.clients }), suivis)
     }
@@ -251,6 +253,45 @@ struct SessionCentraleTests {
         #expect(banc.mac.alertesAcceptees.count == 3)
         #expect(banc.mac.evenements.dernierCompteurAccepte == 1)
         #expect(suivis.clients.count == 3)
+    }
+
+    /// Horloge de test réglable.
+    fileprivate final class Horloge { var instant = Date(timeIntervalSince1970: 1_000) }
+
+    /// La centrale coupe après 10 s sans trame : au-delà de 8 s on rouvre le canal avant d'envoyer.
+    @Test func unCanalInactifDepuisPlusDe8SecondesEstRouvertAvantL_envoi() async throws {
+        let horloge = Horloge()
+        let (banc, suivis) = try fabriquer(maintenant: { horloge.instant })
+        try await etablir(banc)
+        try await banc.session.envoyerAlerte(alerte())
+        horloge.instant += 9
+        try await banc.session.rafraichirCanalSiInactif()
+        #expect(suivis.clients.count == 3) // appairage, canal, nouveau canal
+        try await banc.session.envoyerAlerte(alerte(octet: 8))
+        #expect(banc.mac.erreursBloc.isEmpty)
+        #expect(banc.mac.evenements.dernierCompteurAccepte == 1) // le compteur repart de 1 sur le nouveau canal
+    }
+
+    @Test func unCanalRecentNEstPasRouvert() async throws {
+        let horloge = Horloge()
+        let (banc, suivis) = try fabriquer(maintenant: { horloge.instant })
+        try await etablir(banc)
+        horloge.instant += 7
+        try await banc.session.rafraichirCanalSiInactif()
+        #expect(suivis.clients.count == 2)
+        // chaque trame envoyée repart de zéro
+        try await banc.session.envoyerAlerte(alerte())
+        horloge.instant += 7
+        try await banc.session.rafraichirCanalSiInactif()
+        #expect(suivis.clients.count == 2)
+    }
+
+    @Test func sansCanalOuvertLeRafraichissementNeFaitRien() async throws {
+        let horloge = Horloge()
+        let (banc, suivis) = try fabriquer(maintenant: { horloge.instant })
+        horloge.instant += 100
+        try await banc.session.rafraichirCanalSiInactif()
+        #expect(suivis.clients.isEmpty)
     }
 
     @Test func leNiveauCritiqueNEstJamaisEnvoye() async throws {

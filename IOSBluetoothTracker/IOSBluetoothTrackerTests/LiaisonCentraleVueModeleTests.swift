@@ -15,6 +15,10 @@ import Testing
 @MainActor
 private final class FausseSession: SessionVersCentrale {
     var canalOuvert = false
+    /// Réglable : simule une connexion fermée par la centrale.
+    var estConnectee = true
+    /// Réglable : secondes depuis la dernière trame (une fermeture après 9 s est une inactivité normale).
+    var secondesDepuisDerniereTrame: TimeInterval? = 1
     var codeCourt = "123 456"
     var erreurAppairage: ErreurSessionCentrale?
     /// Erreurs rendues par `ouvrirCanal()`, dans l'ordre (la première est consommée à chaque appel).
@@ -34,6 +38,7 @@ private final class FausseSession: SessionVersCentrale {
 
     func ouvrirCanal() async throws {
         ouverturesCanal += 1
+        estConnectee = true
         if !erreursCanal.isEmpty { throw erreursCanal.removeFirst() }
         canalOuvert = true
     }
@@ -42,6 +47,15 @@ private final class FausseSession: SessionVersCentrale {
         avantEnvoi?(alertesEnvoyees.count)
         if !erreursEnvoi.isEmpty { throw erreursEnvoi.removeFirst() }
         alertesEnvoyees.append(alerte)
+    }
+
+    private(set) var rafraichissements = 0
+    /// Erreur rendue par `rafraichirCanalSiInactif()` (réouverture du canal avant un envoi).
+    var erreurRafraichissement: ErreurSessionCentrale?
+
+    func rafraichirCanalSiInactif() async throws {
+        rafraichissements += 1
+        if let erreurRafraichissement { throw erreurRafraichissement }
     }
 
     func terminer() { termine = true; canalOuvert = false }
@@ -161,14 +175,121 @@ struct LiaisonCentraleVueModeleTests {
         #expect(session.ouverturesCanal == 0)
     }
 
-    @Test func une_centrale_qui_coupe_a_la_confirmation_donne_une_erreur() async throws {
+    /// Confirmation touchée trop tôt (la centrale coupe) : l'appairage est gardé, on peut réessayer sans refaire le QR.
+    @Test func une_centrale_qui_coupe_a_la_confirmation_laisse_reessayer() async throws {
         let (vm, session) = fabriquer()
         session.erreursCanal = [.transport(.connexionCoupee)]
         vm.commencerScan()
         await vm.qrLu(try chargeValide())
         await vm.confirmerSurLeMac()
-        guard case .erreur(let message) = vm.etat else { Issue.record("attendu : erreur"); return }
-        #expect(message.contains("coupé"))
+        #expect(vm.etat == .attenteConfirmation(code: "123 456"))
+        #expect(vm.avisConfirmation?.contains("Réessayer") == true)
+        #expect(!session.termine)
+
+        await vm.confirmerSurLeMac() // deuxième essai, après confirmation sur le Mac
+        #expect(vm.etat == .connectee)
+        #expect(vm.avisConfirmation == nil)
+        #expect(session.ouverturesCanal == 2)
+    }
+
+    /// Une erreur qui n'est pas de transport (authentification de la centrale échouée) oublie tout, comme avant.
+    @Test func une_verification_echouee_a_la_confirmation_oublie_l_appairage() async throws {
+        let (vm, session) = fabriquer()
+        session.erreursCanal = [.verificationEchouee]
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        guard case .erreur = vm.etat else { Issue.record("attendu : erreur"); return }
+        #expect(session.termine)
+        #expect(vm.avisConfirmation == nil)
+    }
+
+    @Test func refuser_les_codes_efface_l_avis_de_confirmation() async throws {
+        let (vm, session) = fabriquer()
+        session.erreursCanal = [.transport(.connexionCoupee)]
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        vm.refuserLesCodes()
+        #expect(vm.etat == .aucune)
+        #expect(vm.avisConfirmation == nil)
+        #expect(session.termine)
+    }
+
+    // MARK: Canal inactif avant l'envoi
+
+    /// Avant chaque envoi, la session peut rouvrir le canal (la centrale coupe après 10 s sans trame).
+    @Test func le_canal_est_rafraichi_avant_l_envoi() async throws {
+        let (vm, session) = fabriquer()
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        await vm.envoyer([uneAlerte(), uneAlerte(octet: 2)])
+        #expect(session.rafraichissements == 1)
+        #expect(session.alertesEnvoyees.count == 2)
+    }
+
+    @Test func un_rafraichissement_qui_echoue_n_envoie_rien_et_signale_la_coupure() async throws {
+        let (vm, session) = fabriquer()
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        session.erreurRafraichissement = .transport(.connexionImpossible)
+        await vm.envoyer([uneAlerte()])
+        #expect(session.alertesEnvoyees.isEmpty)
+        guard case .coupee = vm.etat else { Issue.record("attendu : coupée"); return }
+        #expect(!vm.envoiEnCours)
+    }
+
+    // MARK: Connexion fermée par la centrale
+
+    /// Révocation, arrêt de la centrale ou réseau perdu : l'écran le dit sans attendre un envoi.
+    @Test func une_connexion_fermee_par_la_centrale_est_signalee_sans_envoi() async throws {
+        let session = FausseSession()
+        let vm = LiaisonCentraleVueModele(fabriqueSession: { _ in session }, ecart: 0, intervalleSurveillance: 0.01)
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        #expect(vm.etat == .connectee)
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.2)
+        #expect(vm.etat == .coupee(message: LiaisonCentraleVueModele.messageConnexionFermee))
+        // « Se reconnecter » rouvre le canal et remet la surveillance en route.
+        await vm.reconnecter()
+        #expect(vm.etat == .connectee)
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.2)
+        guard case .coupee = vm.etat else { Issue.record("attendu : coupée à nouveau"); return }
+    }
+
+    /// La centrale ferme une liaison inactive depuis 10 s : l'écran reste « connecté » et l'envoi suivant se fait.
+    @Test func une_fermeture_par_inactivite_n_est_pas_une_panne() async throws {
+        let session = FausseSession()
+        let vm = LiaisonCentraleVueModele(fabriqueSession: { _ in session }, ecart: 0, intervalleSurveillance: 0.01)
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        session.secondesDepuisDerniereTrame = 12
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.2)
+        #expect(vm.etat == .connectee)
+        await vm.envoyer([uneAlerte()])
+        #expect(session.alertesEnvoyees.count == 1)
+        #expect(vm.etat == .connectee)
+    }
+
+    @Test func une_connexion_vivante_reste_connectee_et_se_deconnecter_arrete_la_surveillance() async throws {
+        let session = FausseSession()
+        let vm = LiaisonCentraleVueModele(fabriqueSession: { _ in session }, ecart: 0, intervalleSurveillance: 0.01)
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        try await Attente.dormir(secondes: 0.1)
+        #expect(vm.etat == .connectee)
+        vm.deconnecter()
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.1)
+        #expect(vm.etat == .aucune) // la surveillance n'a pas rouvert d'état « coupée »
     }
 
     @Test func la_camera_refusee_donne_un_message() {
