@@ -1278,3 +1278,23 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 10:31
 - **Auteur** : Clara
 - **Prompt** : oui, pousse et ajoute les entrées de journal
+---
+- **Date et heure** : 2026-12-14 10:31
+- **Auteur** : Clara
+- **Prompt** : oui, mets à jour la description de #130
+---
+- **Date et heure** : 2026-12-14 10:33
+- **Auteur** : Clara
+- **Prompt** : fais-moi la liste des tests à faire, le résultat attendu (détaille ce qu'il faut faire, ce n'est pas toujours très clair). Puis fais un point sur l'avancement et ce qu'il reste à faire
+---
+- **Date et heure** : 2026-12-14 10:56
+- **Auteur** : Clara
+- **Prompt** : je ne suis pas sur le bon commit... [sortie de terminal collée, omise]
+---
+- **Date et heure** : 2026-12-14 11:13
+- **Auteur** : Clara
+- **Prompt** : ROB 5, le résultat est celui attendu, ROB 10 OK, ROB 11 les deux tests ont le résultat attendu, LIA 8 je ne pense pas pouvoir le faire, il y a toujours des appareils Bluetooth... je teste LIA 10 tout de suite, si c'est concluant, est-ce que je peux prévenir l'équipe qu'il faut merger les PR ouvertes ?
+---
+- **Date et heure** : 2026-12-14 11:25
+- **Auteur** : Clara
+- **Prompt** : après 10 min, j'ai un message qui dit centrale injoignable, et oui tu peux pousser les changements
