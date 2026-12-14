@@ -1328,3 +1328,15 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-13 22:38
 - **Auteur** : Clara
 - **Prompt** : [réponse d'Aida collée, omise] Réponse d'Aida et toutes les PR sont mergées
+---
+- **Date et heure** : 2026-12-14 11:49
+- **Auteur** : Clara
+- **Prompt** : Aida a tout mergé, on fait un nouveau point d'avancement, qu'est-ce qu'il reste à faire exactement ? Et est-ce que tout ce qui touche à la red team a été fait ? Ferme les issues dont le travail est terminé
+---
+- **Date et heure** : 2026-12-14 12:03
+- **Auteur** : Clara
+- **Prompt** : Pour LIA-10, le Mac ne s'était pas mis en veille, fais les deux choses à faire pour la red team, fais une proposition ici que je relise et valide, j'ai un doute pour le test de TRU-4, redonne-le-moi que je le refasse
+---
+- **Date et heure** : 2026-12-14 12:05
+- **Auteur** : Clara
+- **Prompt** : oui, rédige le rapport n°1 et mets à jour les statuts

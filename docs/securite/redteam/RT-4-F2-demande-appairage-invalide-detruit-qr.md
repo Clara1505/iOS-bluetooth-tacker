@@ -9,7 +9,7 @@
 | Menaces STRIDE | D2, E2 ; proche de S1 |
 | Composant | `ServiceAppairageCrypto.traiterDemandeAppairageIPhone` et `echouerEnSecurite` (MAC-2, PR #73) |
 | Découverte | Lecture du code, puis test unitaire jetable le 09/12 (supprimé), repris dans QA-3 sous forme de test `withKnownIssue` (PR #95). **Pas reproduit sur un vrai flux TCP.** |
-| Statut | **Latent** : le flux TCP n'appelle pas encore l'appairage (MAC-8, #92). **Corrigé dans la branche `sec/MAC-8-corrige-f1-f2-plafond` (PR A de MAC-8), en attente de relecture d'Aida** : une demande invalide est seulement refusée, le QR reste utilisable. Le QR expire à date fixe (**600 s, valeur proposée, à valider par Aida**), jamais après N échecs. |
+| Statut | **Corrigée et fusionnée le 11/12/2026** (PR A de MAC-8, #102). Mise à jour du 14/12 : active depuis le branchement du flux TCP (#108). Une demande invalide est seulement refusée, le QR reste utilisable ; le QR expire à date fixe (**600 s**, valeur proposée, à valider par Aida), jamais après N échecs. **Observation du 14/12 non expliquée** : un QR de plus de 10 minutes a donné « Centrale injoignable » sur l'iPhone au lieu de « connexion coupée » (cause non établie, voir RT3-F10). |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2 (il faut connaître l'adresse et le port, affichés dans le QR), impact 1 (il suffit de régénérer le QR) : **Faible**, mais gênant pendant la démo. Estimation à confirmer avec Aida. |
 
 ## Description

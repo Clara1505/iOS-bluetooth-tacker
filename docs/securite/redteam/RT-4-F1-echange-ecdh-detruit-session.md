@@ -9,7 +9,7 @@
 | Menaces STRIDE | D2 (déni de service), E2 ; proche de T2 pour le rejeu |
 | Composant | `ServiceCanalChiffreCrypto.etablirCanalDepuisMessageIPhone` (MAC-3, PR #91) |
 | Découverte | Lecture du code puis test unitaire QA-3 (`echangeECDHInvalideNeCoupePasLaSession`, PR #95). **Pas encore reproduit sur un vrai flux TCP.** |
-| Statut | **Latent** : le flux TCP n'appelle pas encore l'échange de clés (MAC-8, #92). Devient exploitable dès le branchement. **Corrigé dans la branche `sec/MAC-8-corrige-f1-f2-plafond` (PR A de MAC-8), en attente de relecture d'Aida** : un échange invalide est seulement refusé, la session ouverte et le compteur anti-rejeu restent intacts. Le rejeu d'un échange valide (RT4-F3) n'est pas traité. |
+| Statut | **Corrigée et fusionnée le 11/12/2026** (PR A de MAC-8, #102). Mise à jour du 14/12 : le flux TCP appelle l'échange de clés depuis #108, la correction est donc **active** (elle n'est plus « latente »). Un échange invalide est seulement refusé : la session ouverte et le compteur anti-rejeu restent intacts. Reproduit sur la boucle locale (`AttaquesReseauTests`, `ChaineReseauCompleteTests`) ; **non rejoué sur un iPhone en réseau réel**. Le rejeu d'un échange valide (RT4-F3) n'est pas traité par cette correction. |
 | Gravité (échelle de `STRIDE.md`) | Probabilité 2 (attaquant sur le réseau local, aucun secret requis), impact 2 (perte de la session, alertes bloquées jusqu'à un nouvel échange) : **Moyen** (estimation à confirmer avec Aida) |
 
 ## Description
