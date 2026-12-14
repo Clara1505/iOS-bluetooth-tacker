@@ -56,7 +56,7 @@
 ## F. Tests et qualité
 **24. Comment savez-vous que ça marche ?** Tests unitaires (Swift Testing), tests de cas limites et d'attaques sur la centrale, tests de **contrat** (`Contrat/` : le code iPhone contre la vraie centrale), et tests manuels sur l'iPhone 7 consignés dans `docs/qualite/TESTS_PAR_PR.md`. Un test qui passe ne prouve pas que c'est sûr : on a aussi cherché à casser (entrées malformées, rejeu, mutations).
 
-**25. Qu'est-ce qui n'est pas testé ?** Un traceur réel (AirTag, IOS-9, H1 et H2), Face ID (iPhone 11 Pro Max), le Wi-Fi de l'école, la coupure à 10 s observée depuis l'iPhone. Toute affirmation non testée est une hypothèse (`CLAUDE.md` §5).
+**25. Qu'est-ce qui n'est pas testé ?** Un traceur réel (AirTag, IOS-9, H1 et H2), la coupure à 10 s observée depuis l'iPhone. **Mise à jour du 14/12** : Face ID et la chaîne complète ont été testés sur l'iPhone 11 Pro Max (iOS 17, version exacte non consignée), et la chaîne a fonctionné sur le Wi-Fi de l'école avec l'iPhone 7 ; le détail du test sur l'iPhone 11 (réseau, étapes) n'est pas consigné. Toute affirmation non testée est une hypothèse (`CLAUDE.md` §5).
 
 **26. Pourquoi une partie du code n'a pas été compilée par son auteur ?** Les Macs prêtés ne signent pas l'app (PM-11) : seule Clara compile et teste, avec la fiche de tests.
 
