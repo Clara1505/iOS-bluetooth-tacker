@@ -1404,3 +1404,19 @@ Commence par la section 4 et rends-moi compte avant de modifier quoi que ce soit
 - **Date et heure** : 2026-12-14 14:18
 - **Auteur** : Clara
 - **Prompt** : 1. c'est good, 2. même message que la dernière fois, laisse comme ça, 3. ils sont revenus, ajoute ce qu'il faut dans la PR de journal
+---
+- **Date et heure** : 2026-12-14 14:19
+- **Auteur** : Clara
+- **Prompt** : oui, pousse et mets à jour la description
+---
+- **Date et heure** : 2026-12-14 14:21
+- **Auteur** : Clara
+- **Prompt** : ferme l'issue #40, et prépare-moi un message de ce que l'équipe doit faire, prêt à envoyer, ensuite fais une liste de ce qu'il reste à faire avant la démo de demain
+---
+- **Date et heure** : 2026-12-14 14:24
+- **Auteur** : Clara
+- **Prompt** : Donc plus de dev ? Par contre il reste des choses à faire côté red team ? Et donne le message prêt à copier ici
+---
+- **Date et heure** : 2026-12-14 14:25
+- **Auteur** : Clara
+- **Prompt** : ajoute les entrées de journal
