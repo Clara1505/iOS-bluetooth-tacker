@@ -63,7 +63,7 @@
 ## G. L'IA et l'équipe
 **27. Comment avez-vous utilisé l'IA ?** Génération de code, tests, documentation, modèle de menaces ; tout relu et validé par un humain, journal des prompts tenu, jamais de secret dans un prompt. « L'IA propose, l'équipe décide » ; les écarts sont dans `docs/qualite/ECARTS_IA.md`.
 
-**28. Un exemple d'écart relevé en relecture ?** Voir `ECARTS_IA.md`. Exemple du 13/12 : `CLAUDE.md` dit que la clé HMAC est « renouvelée à chaque purge » alors que le code et `CHOIX_CRYPTO.md` §3.4 la gardent stable ; Aida l'a relevé en relisant. Leçon : relire la documentation **contre le code**, pas seulement le code.
+**28. Un exemple d'écart relevé en relecture ?** Voir `ECARTS_IA.md`. Exemple du 13/12 : `CLAUDE.md` disait que la clé HMAC est « renouvelée à chaque purge » alors que le code et `CHOIX_CRYPTO.md` §3.4 la gardent stable ; Aida l'a relevé en relisant, et l'a corrigé le 14/12 (#137). Leçon : relire la documentation **contre le code**, pas seulement le code.
 
 **29. Qui relit le code crypto ?** Aida, avant toute fusion (étiquette `crypto`). Un relecteur différent de l'auteur valide chaque PR, et une IA ne fusionne jamais.
 

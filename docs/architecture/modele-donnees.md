@@ -92,7 +92,7 @@ Liste des alertes reçues pendant la séance, **en mémoire uniquement**. Elle e
 
 ## 4. Questions ouvertes (à trancher par le groupe, pas par ce document)
 
-- **Q1 – Renouvellement de la clé HMAC.** La clé est renouvelée à chaque purge (STRIDE, section 11). Or les `idHache` dépendent de cette clé. Après une purge, un appareil de confiance enregistré avant ne correspond plus à ses nouvelles observations. Cela touche directement S3 et TRU-1. Options à présenter à Aida :
+- **Q1 – Renouvellement de la clé HMAC.** **Réponse d'Aida (13/12), reprise dans `CLAUDE.md` §6 (#137) : la clé est stable, elle n'est pas renouvelée à la purge (`CHOIX_CRYPTO.md` §3.4) ; c'est l'option (a) ci-dessous.** Le texte qui suit décrit la question avant cette décision : à l'époque, la clé était supposée renouvelée à chaque purge (STRIDE, section 11). Or les `idHache` dépendent de cette clé. Après une purge, un appareil de confiance enregistré avant ne correspond plus à ses nouvelles observations. Cela touche directement S3 et TRU-1. Options à présenter à Aida :
   - (a) ne pas renouveler la clé tant que la liste de confiance existe ;
   - (b) recalculer les `idHache` de la liste à chaque purge ;
   - (c) demander un nouvel enrôlement après chaque purge.

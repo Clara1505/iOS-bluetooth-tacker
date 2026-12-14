@@ -70,5 +70,5 @@ D'après le message d'Aida relayé par Clara le 14/12 (ses commentaires de relec
 ## 7. Suivi
 
 - Corrections : #119 (F1), #128 (F2), #129 (F3, F4, F6), #132 (F5), #134 (F11, fusionnée le 14/12). Ouvert : F7 (après la démo, décision d'Aida), F10 (retesté le 14/12, même message, laissé en l'état).
-- Liens : `RT-2-scenarios-attaque.md`, `RT-4-F1` à `RT-4-F4`, `STRIDE.md` (RR6, RR9, RR10 à insérer), fiche `TESTS_PAR_PR.md`.
+- Liens : `RT-2-scenarios-attaque.md`, `RT-4-F1` à `RT-4-F4`, `STRIDE.md` (RR6, RR9, RR10, ajouté le 14/12 par Aida, #137), fiche `TESTS_PAR_PR.md`.
 - Issue : #55 (RT-3).
