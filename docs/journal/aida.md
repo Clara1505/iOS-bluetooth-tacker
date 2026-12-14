@@ -51,3 +51,51 @@ Format d'une entrée :
 - **Date et heure** : 2026-11-24 10:21
 - **Auteur** : Aïda
 - **Prompt** : "propose des failles qu'on pourrait tester"
+
+---
+
+- **Date et heure** : 2026-12-09
+- **Auteur** : Aïda
+- **Prompt** : "relis le repo ios bluetooth tracker et la pr de Eva et Clara TRU 6 valide si les points CRYPTO sont repsectes"
+
+---
+
+- **Date et heure** : 2026-12-09
+- **Auteur** : Aïda
+- **Prompts** : "Pour #95 et #96 (échange de clés du canal) : vérifie que l'ECDH P-256 est éphémère et signé par les clés d'identité, que HKDF-SHA256 dérive une clé par sens avec un info distinct, et qu'un message invalide ne détruit pas la session en cours. Cherche aussi ce qui se passe si un échange VALIDE est rejoué."
+
+---
+
+- **Date et heure** : 2026-12-10
+- **Auteur** : Aïda
+- **Prompts** : "avec ce qui est sur dev proprose une correction du Protocole.md en changeant les [A implementer]"
+
+---
+
+- **Date et heure** : 2026-12-11
+- **Auteur** : Aïda
+- **Prompts** : "review les dernieres pr de Clara
+
+---
+
+- **Date et heure** : 2026-12-13 
+- **Auteur** : Aïda
+- **Prompts** : "pour la 125 je peux la merge?" ; "[fichier de Clara avec 17 décisions joint, omis] "clara a dit ca, verifie que ces decisions sont refletees dans les docs securite"
+
+---
+
+- **Date et heure** : 2026-12-14 10:40
+- **Auteur** : Aïda
+- **Prompt** : "je suis architecte dans ce projet est ce quil y a des choses qui sont pas encore faites?"
+
+---
+
+- **Date et heure** : 2026-12-14 10:42
+- **Auteur** : Aïda
+- **Prompt** : "attends ducoup je dois mettre a jour les documents"
+
+---
+
+- **Date et heure** : 2026-12-14 11:39
+- **Auteur** : Aïda
+- **Prompt** : "il faut review les trucs de clara Relectures et fusions dans l'ordre : #129, #132, #130, #131. je vais les fusionner a la main"
