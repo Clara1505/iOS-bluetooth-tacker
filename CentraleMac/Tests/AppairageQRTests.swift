@@ -238,6 +238,55 @@ struct AppairageQRTests {
 
     // MARK: - 4. Tests de refus d'empreinte (S4, E2) et de purge en RAM (MAC-7, I4)
 
+    @Test("Un QR généré avant le démarrage est remplacé quand l'écoute démarre sur un autre port")
+    func qrGenereAvantLeDemarrageEstRegenere() async throws {
+        let faux = FauxServiceReceptionAlertes()
+        let viewModel = CentraleMacViewModel(serviceReception: faux, fournisseurAdresseHote: { "172.20.10.2" })
+        viewModel.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let avant, _) = viewModel.etatAppairage else {
+            Issue.record("Le QR code devrait être affiché"); return
+        }
+        #expect(avant.port == CentraleMacViewModel.portParDefautQR)
+
+        faux.surChangementEtat?(.enEcoute(port: 60_000))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        guard case .qrCodeAffiche(let apres, _) = viewModel.etatAppairage else {
+            Issue.record("Un QR code valide devrait être affiché"); return
+        }
+        #expect(apres.port == 60_000)
+        #expect(apres.nonceAppairage != avant.nonceAppairage)
+    }
+
+    @Test("Un QR déjà au bon port n'est pas régénéré, et un appairage en cours n'est jamais interrompu")
+    func qrAuBonPortOuAppairageEnCoursInchange() async throws {
+        let faux = FauxServiceReceptionAlertes()
+        let serviceAppairage = ServiceAppairageCrypto()
+        let viewModel = CentraleMacViewModel(
+            serviceReception: faux, serviceAppairage: serviceAppairage, fournisseurAdresseHote: { "172.20.10.2" }
+        )
+        faux.surChangementEtat?(.enEcoute(port: 60_000))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        viewModel.genererQRCodeAppairage()
+        guard case .qrCodeAffiche(let charge, _) = viewModel.etatAppairage else {
+            Issue.record("Le QR code devrait être affiché"); return
+        }
+        faux.surChangementEtat?(.enEcoute(port: 60_000)) // même port : rien ne change
+        try await Task.sleep(nanoseconds: 100_000_000)
+        guard case .qrCodeAffiche(let inchange, _) = viewModel.etatAppairage else {
+            Issue.record("Le QR code devrait rester affiché"); return
+        }
+        #expect(inchange.nonceAppairage == charge.nonceAppairage)
+
+        // Appairage en cours : un changement de port ne le remplace pas.
+        let demande = try creerDemandeIPhoneValide(clePriveeIPhone: P256.Signing.PrivateKey(), chargeQR: charge)
+        #expect(viewModel.recevoirDemandeAppairage(demande) != nil)
+        faux.surChangementEtat?(.enEcoute(port: 61_000))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        if case .attenteConfirmationEmpreinte = viewModel.etatAppairage {} else {
+            Issue.record("L'appairage en cours ne doit pas être interrompu")
+        }
+    }
+
     @Test("Contre S4/E2 et I4 : Refus du code court par l'utilisateur et purge des clés en RAM")
     func refusEmpreinteEtPurgeRAM() throws {
         let fauxServiceReseau = FauxServiceReceptionAlertes()

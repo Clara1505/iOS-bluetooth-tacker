@@ -424,12 +424,25 @@ public final class CentraleMacViewModel {
         }
     }
 
+    /// Régénère le QR code affiché s'il ne correspond plus au port d'écoute.
+    ///
+    /// Un QR généré **avant** le démarrage de la centrale porte le port par défaut ; une fois l'écoute démarrée sur un autre
+    /// port, ce QR est inutilisable mais resterait affiché (un iPhone obtiendrait « centrale injoignable »). Seul un QR
+    /// encore en attente de scan est remplacé : un appairage en cours (code court affiché) n'est jamais interrompu.
+    private func regenererQRSiPortPerime() {
+        guard case .qrCodeAffiche(let chargeQR, _) = etatAppairage,
+              let port = portEcouteActif,
+              chargeQR.port != port else { return }
+        genererQRCodeAppairage()
+    }
+
     /// Relie les événements du service réseau à l'état en mémoire du Vue-Modèle.
     private func configurerRappelsService() {
         serviceReception.surChangementEtat = { [weak self] nouvelEtat in
             guard let self = self else { return }
             self.executerSurFilPrincipal {
                 self.etatServeur = nouvelEtat
+                self.regenererQRSiPortPerime()
             }
         }
 

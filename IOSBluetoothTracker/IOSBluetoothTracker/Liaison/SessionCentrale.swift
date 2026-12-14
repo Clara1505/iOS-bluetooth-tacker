@@ -212,6 +212,11 @@ final class SessionCentrale {
         derniereTrameEnvoyee = maintenant()
     }
 
+    /// Secondes écoulées depuis la dernière trame authentifiée envoyée, ou `nil` si aucun canal n'est ouvert.
+    var secondesDepuisDerniereTrame: TimeInterval? {
+        derniereTrameEnvoyee.map { maintenant().timeIntervalSince($0) }
+    }
+
     /// Délai d'inactivité de la centrale : 10 s sans trame authentifiée et elle coupe la connexion (`PROTOCOLE.md`).
     /// On rouvre le canal dès 8 s, avec une marge pour la latence réseau.
     static let seuilInactiviteSecondes: TimeInterval = 8
