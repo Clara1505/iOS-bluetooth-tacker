@@ -11,6 +11,8 @@ import Foundation
 @MainActor
 protocol SessionVersCentrale: AnyObject {
     var canalOuvert: Bool { get }
+    /// Vrai tant que la connexion existe et n'a pas été coupée par la centrale ou le réseau.
+    var estConnectee: Bool { get }
     func appairer() async throws -> String
     func ouvrirCanal() async throws
     func envoyerAlerte(_ alerte: Alerte) async throws
@@ -61,19 +63,24 @@ final class LiaisonCentraleVueModele: ObservableObject {
 
     private let fabriqueSession: @MainActor (ChargeUtileQRAppairage) -> SessionVersCentrale
     private let ecart: TimeInterval
+    private let intervalleSurveillance: TimeInterval
     private var session: SessionVersCentrale?
+    private var surveillance: Task<Void, Never>?
 
     /// - Parameters:
     ///   - fabriqueSession: crée la session pour la centrale décrite par le QR (la vraie en production).
     ///   - ecart: écart entre deux alertes, en secondes (0 dans les tests).
+    ///   - intervalleSurveillance: délai entre deux vérifications de la connexion, en secondes.
     init(
         fabriqueSession: @escaping @MainActor (ChargeUtileQRAppairage) -> SessionVersCentrale = {
             SessionCentrale(charge: $0, identite: ServiceIdentiteIPhone())
         },
-        ecart: TimeInterval = LiaisonCentraleVueModele.ecartEntreAlertes
+        ecart: TimeInterval = LiaisonCentraleVueModele.ecartEntreAlertes,
+        intervalleSurveillance: TimeInterval = 1
     ) {
         self.fabriqueSession = fabriqueSession
         self.ecart = ecart
+        self.intervalleSurveillance = intervalleSurveillance
     }
 
     // MARK: - Appairage
@@ -132,6 +139,7 @@ final class LiaisonCentraleVueModele: ObservableObject {
             guard session === courante else { return }
             avisConfirmation = nil
             etat = .connectee
+            surveillerConnexion(courante)
         } catch {
             guard session === courante else { return }
             // Confirmation touchée trop tôt, ou connexion coupée : la centrale attend toujours la confirmation, et
@@ -159,6 +167,7 @@ final class LiaisonCentraleVueModele: ObservableObject {
             try await courante.ouvrirCanal()
             guard session === courante else { return }
             etat = .connectee
+            surveillerConnexion(courante)
         } catch {
             guard session === courante else { return }
             etat = .coupee(message: Self.message(pour: error))
@@ -224,7 +233,31 @@ final class LiaisonCentraleVueModele: ObservableObject {
 
     // MARK: - Privé
 
+    /// Surveille la connexion tant que la liaison est « connectée » : si la centrale la ferme (arrêt, révocation, réseau
+    /// perdu), l'écran passe en « connexion perdue » tout de suite, au lieu d'attendre le prochain envoi.
+    /// Pendant un envoi, la vérification est suspendue (une réouverture de canal rend la connexion fermée un instant).
+    private func surveillerConnexion(_ courante: SessionVersCentrale) {
+        surveillance?.cancel()
+        let intervalle = intervalleSurveillance
+        surveillance = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Attente.dormir(secondes: intervalle)
+                guard let self, !Task.isCancelled, self.session === courante, case .connectee = self.etat else { return }
+                if self.envoiEnCours { continue }
+                if !courante.estConnectee {
+                    self.etat = .coupee(message: Self.messageConnexionFermee)
+                    return
+                }
+            }
+        }
+    }
+
+    /// Message quand la centrale a fermé la connexion sans qu'on ait rien envoyé.
+    static let messageConnexionFermee = "La centrale a fermé la connexion (arrêtée, appairage révoqué ou réseau perdu). Reconnectez-vous ; si cela échoue, refaites l'appairage avec un nouveau QR code."
+
     private func oublierSession() {
+        surveillance?.cancel()
+        surveillance = nil
         codeCourtCourant = nil
         avisConfirmation = nil
         session?.terminer()

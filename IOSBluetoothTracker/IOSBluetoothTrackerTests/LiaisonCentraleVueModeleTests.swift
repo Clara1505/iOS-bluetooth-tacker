@@ -15,6 +15,8 @@ import Testing
 @MainActor
 private final class FausseSession: SessionVersCentrale {
     var canalOuvert = false
+    /// Réglable : simule une connexion fermée par la centrale.
+    var estConnectee = true
     var codeCourt = "123 456"
     var erreurAppairage: ErreurSessionCentrale?
     /// Erreurs rendues par `ouvrirCanal()`, dans l'ordre (la première est consommée à chaque appel).
@@ -34,6 +36,7 @@ private final class FausseSession: SessionVersCentrale {
 
     func ouvrirCanal() async throws {
         ouverturesCanal += 1
+        estConnectee = true
         if !erreursCanal.isEmpty { throw erreursCanal.removeFirst() }
         canalOuvert = true
     }
@@ -234,6 +237,41 @@ struct LiaisonCentraleVueModeleTests {
         #expect(session.alertesEnvoyees.isEmpty)
         guard case .coupee = vm.etat else { Issue.record("attendu : coupée"); return }
         #expect(!vm.envoiEnCours)
+    }
+
+    // MARK: Connexion fermée par la centrale
+
+    /// Révocation, arrêt de la centrale ou réseau perdu : l'écran le dit sans attendre un envoi.
+    @Test func une_connexion_fermee_par_la_centrale_est_signalee_sans_envoi() async throws {
+        let session = FausseSession()
+        let vm = LiaisonCentraleVueModele(fabriqueSession: { _ in session }, ecart: 0, intervalleSurveillance: 0.01)
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        #expect(vm.etat == .connectee)
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.2)
+        #expect(vm.etat == .coupee(message: LiaisonCentraleVueModele.messageConnexionFermee))
+        // « Se reconnecter » rouvre le canal et remet la surveillance en route.
+        await vm.reconnecter()
+        #expect(vm.etat == .connectee)
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.2)
+        guard case .coupee = vm.etat else { Issue.record("attendu : coupée à nouveau"); return }
+    }
+
+    @Test func une_connexion_vivante_reste_connectee_et_se_deconnecter_arrete_la_surveillance() async throws {
+        let session = FausseSession()
+        let vm = LiaisonCentraleVueModele(fabriqueSession: { _ in session }, ecart: 0, intervalleSurveillance: 0.01)
+        vm.commencerScan()
+        await vm.qrLu(try chargeValide())
+        await vm.confirmerSurLeMac()
+        try await Attente.dormir(secondes: 0.1)
+        #expect(vm.etat == .connectee)
+        vm.deconnecter()
+        session.estConnectee = false
+        try await Attente.dormir(secondes: 0.1)
+        #expect(vm.etat == .aucune) // la surveillance n'a pas rouvert d'état « coupée »
     }
 
     @Test func la_camera_refusee_donne_un_message() {
