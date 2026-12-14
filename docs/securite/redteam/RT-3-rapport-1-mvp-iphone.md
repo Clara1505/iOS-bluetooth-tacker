@@ -54,7 +54,7 @@
 
 ## 5. Limites de ce rapport
 
-- Tout a été constaté sur **un seul iPhone** (iPhone 7, iOS 15.8.7, ancien : RR9) et, pour la chaîne réseau, sur la boucle locale ou un Wi-Fi de confiance ; pas de hotspot attaqué, pas de vrai attaquant sur le réseau de l'école.
+- Les constats ont été faits surtout sur l'**iPhone 7** (iOS 15.8.7, ancien : RR9). Le test TRU-4 a aussi été fait sur l'iPhone 11 Pro Max (iOS 17), et **la chaîne complète y a aussi fonctionné d'après Clara (14/12)** ; le détail de ce second test (réseau, étapes, version exacte d'iOS) n'est pas consigné. Pour la chaîne réseau, les attaques ont été jouées sur la boucle locale ou un Wi-Fi de confiance ; pas de hotspot attaqué, pas de vrai attaquant sur le réseau de l'école.
 - **Aucun vrai traceur** (AirTag) n'a été utilisé : H1 et H2 restent des hypothèses.
 - Les gravités sont des estimations.
 - **Audit croisé de l'app de l'autre groupe (SEC-7, SEC-8) non réalisé, faute de temps** avant la démo du 15/12 (Clara, 14/12). Si notre app a été auditée par un autre groupe (SEC-9), aucun rapport n'est consigné dans le dépôt.

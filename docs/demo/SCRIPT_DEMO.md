@@ -1,6 +1,6 @@
 # Script de la démo du 15/12/2026 (proposition, à valider par l'équipe)
 
-> **Statut : proposition de Claude.** Ce que l'on montre est ce qui a été **testé** sur l'iPhone 7 (fiche `docs/qualite/TESTS_PAR_PR.md`). Ce qui ne l'a pas été est marqué **[non testé]** et n'est pas présenté comme acquis. Critère d'Aida : si la chaîne réelle a marché sur l'iPhone 7 le 14/12 au soir, on la montre ; sinon, client simulé sur le Mac et vidéo.
+> **Statut : proposition de Claude.** Ce que l'on montre est ce qui a été **testé** sur l'iPhone 7 (fiche `docs/qualite/TESTS_PAR_PR.md`) ; d'après Clara (14/12), la chaîne complète a aussi fonctionné sur l'iPhone 11 Pro Max (iOS 17), sans détail consigné. Ce qui ne l'a pas été est marqué **[non testé]** et n'est pas présenté comme acquis. Critère d'Aida : si la chaîne réelle a marché sur l'iPhone 7 le 14/12 au soir, on la montre ; sinon, client simulé sur le Mac et vidéo.
 
 Durée visée : 6 à 8 minutes. Rôles à répartir par l'équipe (qui parle, qui manipule l'iPhone, qui manipule le Mac).
 

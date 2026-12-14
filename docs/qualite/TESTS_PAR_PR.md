@@ -356,3 +356,15 @@ Constat de Clara (iPhone 7, iOS 15.8.7, 14/12) avant correction : le masquage ne
 
 **Limites.** Le masquage par fenêtre dépend de l'ordre des événements iOS (hypothèse). Le masquage de la première tentative dépend de la phase de la scène (`ScenePhase`) vue depuis la feuille : hypothèse à confirmer par T3 et T4 après correction. Un écran système (invite Touch ID) n'est pas masqué par l'app. La fermeture automatique n'a pas de test automatique (comportement d'écran, vérifié seulement à la compilation).
 
+## 18. Chaîne complète sur un second iPhone (iPhone 11 Pro Max), retour de Clara du 14/12/2026
+
+Le 14/12/2026, Clara indique que la chaîne complète a aussi été testée sur l'**iPhone 11 Pro Max (iOS 17, version exacte non consignée ; 17.4.1 d'après `CLAUDE.md`, non confirmé)**, qui appartient à un autre membre du groupe, « donc tout fonctionne ». Le détail n'est pas consigné ; il est marqué comme tel ci-dessous plutôt que reconstitué.
+
+| ID | À faire | Attendu | Résultat |
+|---|---|---|---|
+| LIA-11PM-1 | Appairage, code court, canal, envoi d'une alerte vers la centrale, depuis l'iPhone 11 Pro Max | Comme sur l'iPhone 7 (LIA-1 à LIA-9) | OK (retour de Clara, 14/12). **Non consigné** : réseau utilisé, étapes exactes, version précise d'iOS, nombre d'alertes |
+| TRU4-14 | Face ID et tests de TRU-4 sur le même iPhone | Identiques à l'iPhone 7 | OK (voir §17) |
+| 11PM-OBS | Observation : le Mac n'apparaît pas dans la liste des appareils détectés par cet iPhone alors qu'il apparaît depuis l'iPhone 7 | Non attendu précis | **Constat de Clara, non expliqué**. Hypothèses non testées : annonces Bluetooth irrégulières du Mac, comportement d'iOS 17 pour les appareils Apple. L'iPhone 11 voit d'autres appareils. Pas un défaut établi du code (le balayage ne filtre rien) |
+
+**Limite.** Un test réussi sur un second iPhone ne prouve pas que la chaîne marche sur tout iPhone iOS 15 à 17 : seuls ces deux modèles ont servi.
+
